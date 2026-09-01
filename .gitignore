@@ -1,0 +1,54 @@
+# Build outputs
+dist/
+bin/
+obj/
+*.exe
+*.dll
+*.pdb
+*.mdb
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Test and coverage artifacts
+TestResults/
+coverage/
+*.coverage
+*.trx
+
+# Local settings, logs and secrets
+settings.ini
+*.log
+.env
+.env.*
+!.env.example
+
+# Importer temporary/staging directories
+.YuyeCardImporter-Staging-*/
+**/.YuyeCardImporter-Staging-*/
+
+# Never commit game installations or downloaded card packs
+UserData/
+BepInEx/
+mods/
+CardImportAssets/
+预备队/
+角色卡/
+downloads/
+test-data/
+*.zipmod
+*.zip
+*.7z
+*.rar
+
+# OS-generated files
+Thumbs.db
+Desktop.ini
+.DS_Store
+$RECYCLE.BIN/

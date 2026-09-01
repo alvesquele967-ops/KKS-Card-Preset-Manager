@@ -1,0 +1,93 @@
+using System;
+using System.ComponentModel;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+
+namespace YuyeCardImporter
+{
+    internal sealed partial class MainForm : Form
+    {
+        private TextBox sourceBox;
+        private TextBox gameBox;
+        private TextBox categoryBox;
+        private CheckBox archiveCheck;
+        private ListView groupList;
+        private TextBox logBox;
+        private Label cardsValue;
+        private Label modsValue;
+        private Label texturesValue;
+        private Label archivesValue;
+        private Label sizeValue;
+        private Label gameStateLabel;
+        private Label destinationLabel;
+        private Label statusLabel;
+        private ProgressBar progressBar;
+        private Button scanButton;
+        private Button previewButton;
+        private Button importButton;
+        private Button cancelButton;
+        private BackgroundWorker scanWorker;
+        private BackgroundWorker importWorker;
+        private ScanResult currentScan;
+        private GameRootInfo currentGameInfo;
+        private AppSettings settings;
+
+        public MainForm()
+        {
+            Text = "幽夜角色卡导入器";
+            StartPosition = FormStartPosition.CenterScreen;
+            Size = new Size(1160, 800);
+            MinimumSize = new Size(920, 650);
+            BackColor = UiTheme.Background;
+            ForeColor = UiTheme.Text;
+            Font = UiTheme.NormalFont;
+            AutoScaleMode = AutoScaleMode.Dpi;
+
+            InitializeLayout();
+            InitializeWorkers();
+            settings = AppSettings.Load();
+            sourceBox.Text = settings.SourceRoot;
+            gameBox.Text = settings.GameRoot;
+            categoryBox.Text = settings.Category;
+            archiveCheck.Checked = settings.IncludeArchives;
+            AnalyzeGameRoot();
+            RefreshActionState();
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (importWorker != null && importWorker.IsBusy)
+            {
+                DialogResult answer = MessageBox.Show(this,
+                    "导入仍在进行。要取消导入吗？\n取消完成后再关闭窗口。",
+                    "正在导入", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                if (answer == DialogResult.Yes) importWorker.CancelAsync();
+                e.Cancel = true;
+                return;
+            }
+
+            SaveCurrentSettings();
+            base.OnFormClosing(e);
+        }
+
+        private void SaveCurrentSettings()
+        {
+            if (settings == null) settings = new AppSettings();
+            settings.SourceRoot = sourceBox.Text.Trim();
+            settings.GameRoot = gameBox.Text.Trim();
+            settings.Category = categoryBox.Text.Trim();
+            settings.IncludeArchives = archiveCheck.Checked;
+            settings.Save();
+        }
+
+        private static string FormatBytes(long bytes)
+        {
+            string[] units = { "B", "KB", "MB", "GB", "TB" };
+            double value = bytes;
+            int unit = 0;
+            while (value >= 1024 && unit < units.Length - 1) { value /= 1024; unit++; }
+            return value.ToString(unit == 0 ? "0" : "0.0") + " " + units[unit];
+        }
+    }
+}
