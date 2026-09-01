@@ -136,14 +136,6 @@ app.manifest            Windows 应用清单
 dist\                   本机构建产物，不提交到源码仓库
 ```
 
-## 发布建议
-
-源码仓库不提交 `dist/`、测试 EXE、游戏文件、角色卡和 Mod。需要提供可执行程序时，建议在 GitHub 的 Releases 页面上传 `幽夜角色卡导入器_v1.1.exe`，并附上版本说明和文件校验值。
-
-仓库包含 GitHub Actions 工作流。推送或发起 Pull Request 时会在 Windows 环境自动构建、运行合成测试，并生成名为 `YuyeCardImporter-v1.1` 的可下载构建产物。私有的真实角色卡样例不会上传；云端找不到样例目录时会自动跳过该项测试。
-
-请仅管理自己有权使用的角色卡和 Mod，并遵守游戏、角色卡作者及 Mod 作者的发布和使用约定。
-
 ## License
 
 本项目使用 [MIT License](LICENSE)。游戏、角色卡、Mod、第三方插件及其相关商标不属于本项目，也不随本仓库分发。
