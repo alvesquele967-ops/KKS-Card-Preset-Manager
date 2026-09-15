@@ -27,13 +27,18 @@ namespace YuyeCardImporter
             gameBox.TextChanged += delegate { AnalyzeGameRoot(); };
             categoryBox.TextChanged += delegate { UpdateDestinationText(); RefreshActionState(); };
             archiveCheck.CheckedChanged += delegate { RefreshActionState(); };
+            disableImportedModsCheck.CheckedChanged += delegate
+            { UpdateDestinationText(); RefreshActionState(); };
+            preserveCardFoldersCheck.CheckedChanged += delegate { RefreshActionState(); };
+            preserveModFoldersCheck.CheckedChanged += delegate { RefreshActionState(); };
+            preserveSceneFoldersCheck.CheckedChanged += delegate { RefreshActionState(); };
         }
 
         private void BrowseSource(object sender, EventArgs e)
         {
             using (FolderBrowserDialog dialog = new FolderBrowserDialog())
             {
-                dialog.Description = "选择包含所有下载角色目录的来源文件夹";
+                dialog.Description = "选择包含角色卡、场景卡与 Mod 的来源文件夹";
                 dialog.ShowNewFolderButton = false;
                 if (Directory.Exists(sourceBox.Text)) dialog.SelectedPath = sourceBox.Text;
                 if (dialog.ShowDialog(this) == DialogResult.OK)
@@ -56,7 +61,7 @@ namespace YuyeCardImporter
         {
             if (scanWorker.IsBusy || importWorker.IsBusy) return;
             if (!Directory.Exists(sourceBox.Text.Trim()))
-            { MessageBox.Show(this, "请选择有效的角色卡来源文件夹。", "无法扫描",
+            { MessageBox.Show(this, "请选择有效的卡片与 Mod 来源文件夹。", "无法扫描",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
 
             currentScan = null; groupList.Items.Clear(); logBox.Clear();
@@ -91,10 +96,11 @@ namespace YuyeCardImporter
             List<GroupSummary> groups = SourceScanner.Summarize(currentScan);
             foreach (GroupSummary group in groups)
             {
-                bool useful = group.Cards + group.Mods + group.Textures > 0;
+                bool useful = group.Cards + group.Scenes + group.Mods + group.Textures > 0;
                 string state = useful ? "可导入" : (group.Archives > 0 ? "仅有压缩备份" : "未识别内容");
                 ListViewItem row = new ListViewItem(group.Name);
-                row.SubItems.Add(group.Cards.ToString()); row.SubItems.Add(group.Mods.ToString());
+                row.SubItems.Add(group.Cards.ToString()); row.SubItems.Add(group.Scenes.ToString());
+                row.SubItems.Add(group.Mods.ToString());
                 row.SubItems.Add(group.Textures.ToString()); row.SubItems.Add(group.Archives.ToString());
                 row.SubItems.Add(state); row.Tag = group; row.Checked = useful;
                 if (!useful) row.ForeColor = UiTheme.Muted;
@@ -103,7 +109,8 @@ namespace YuyeCardImporter
             groupList.EndUpdate();
 
             cardsValue.Text = currentScan.Items.Count(i => i.Kind == ImportFileKind.CharacterCard).ToString();
-            modsValue.Text = currentScan.Items.Count(i => i.Kind == ImportFileKind.Zipmod).ToString();
+            scenesValue.Text = currentScan.Items.Count(i => i.Kind == ImportFileKind.SceneCard).ToString();
+            modsValue.Text = currentScan.Items.Count(i => i.IsMod).ToString();
             texturesValue.Text = currentScan.Items.Count(i => i.IsTexture).ToString();
             archivesValue.Text = currentScan.Items.Count(i => i.Kind == ImportFileKind.Archive).ToString();
             sizeValue.Text = FormatBytes(currentScan.Items.Where(i => i.Kind != ImportFileKind.Ignored &&
@@ -111,10 +118,15 @@ namespace YuyeCardImporter
 
             int kk = currentScan.Items.Count(i => i.Kind == ImportFileKind.CharacterCard && i.CardFormat == "KK");
             int kks = currentScan.Items.Count(i => i.Kind == ImportFileKind.CharacterCard && i.CardFormat == "KKS");
+            int packed = currentScan.Items.Count(i => i.Kind == ImportFileKind.Zipmod);
+            int unpacked = currentScan.Items.Count(i => i.Kind == ImportFileKind.UnpackedZipmod);
             Log("扫描完成：" + groups.Count + " 个原始分组。角色卡 " + cardsValue.Text +
-                "（KK " + kk + " / KKS " + kks + "），Zipmod " + modsValue.Text +
+                "（KK " + kk + " / KKS " + kks + "），场景卡 " + scenesValue.Text +
+                "，Mod " + modsValue.Text +
+                "（现成 Zipmod " + packed + " / 待自动打包 " + unpacked + "）" +
                 "，独立贴图 " + texturesValue.Text + "。");
-            Log("识别依据是 PNG 内部卡片签名与文件类型；角色卡会平铺进新分类，同名时自动编号；Mod 与贴图保留原路径。");
+            Log("直属包含 manifest.xml + abdata 的目录会作为一个 Mod 自动封装，不会再把其中缩略图误判为独立贴图。");
+            Log("识别依据是 PNG 内部卡片签名与文件类型；角色卡、场景卡与 Mod 的目录层级由上方三个选项分别控制，同名文件会自动编号。");
             foreach (string warning in currentScan.Warnings.Take(20)) Log("提示：" + warning);
             statusLabel.Text = "扫描完成，可预览目标后导入";
         }
@@ -141,8 +153,11 @@ namespace YuyeCardImporter
             if (currentGameInfo == null || !currentGameInfo.IsRecognized)
             { destinationLabel.Text = "选择并验证游戏根目录后显示目标位置"; return; }
             string category = string.IsNullOrWhiteSpace(categoryBox.Text) ? "<新分类>" : categoryBox.Text.Trim();
+            string modRoot = disableImportedModsCheck.Checked ? "Mod仓库（停用）" : "mods（启用）";
             destinationLabel.Text = "卡：UserData\\chara\\female\\" + category +
-                "   |   Mod：mods\\" + category + "   |   贴图：UserData\\CardImportAssets\\" + category;
+                "   |   场景：UserData\\Studio\\scene\\" + category +
+                "   |   Mod：" + modRoot + "\\" + category +
+                "   |   贴图：UserData\\CardImportAssets\\" + category;
         }
 
         private void Log(string message)
@@ -160,7 +175,9 @@ namespace YuyeCardImporter
             foreach (ListViewItem row in groupList.Items)
                 if (row.Checked) groups.Add(((GroupSummary)row.Tag).Name);
             return ImportPlanBuilder.Build(currentScan, groups, gameBox.Text,
-                categoryBox.Text, archiveCheck.Checked);
+                categoryBox.Text, archiveCheck.Checked, disableImportedModsCheck.Checked,
+                preserveCardFoldersCheck.Checked, preserveModFoldersCheck.Checked,
+                preserveSceneFoldersCheck.Checked);
         }
 
         private void ShowPreview(object sender, EventArgs e)
@@ -191,6 +208,10 @@ namespace YuyeCardImporter
                 "\n同名分类已存在，将自动使用：" + plan.EffectiveCategory;
             DialogResult answer = MessageBox.Show(this,
                 "准备导入 " + plan.Mappings.Count + " 个文件（" + FormatBytes(plan.TotalBytes) + "）" +
+                "\n其中自动打包 Zipmod：" + plan.Mappings.Count(m =>
+                    m.Item.Kind == ImportFileKind.UnpackedZipmod) +
+                (plan.ImportModsDisabled ? "\nMod 将先进入停用仓库，不会被 KKS/Studio 扫描。" :
+                    "\nMod 将立即启用，下次启动会被扫描。") +
                 "\n新分类：" + plan.EffectiveCategory + renamed +
                 "\n\n所有文件会先复制到临时区，完整成功后才落位。" + notes,
                 "确认安全导入", MessageBoxButtons.OKCancel, MessageBoxIcon.Information);
@@ -242,11 +263,13 @@ namespace YuyeCardImporter
 
             progressBar.Value = 100; statusLabel.Text = "导入完成";
             Log("导入完成：" + result.CopiedFiles + " 个文件，" + FormatBytes(result.CopiedBytes) +
-                "。记录：" + result.ManifestPath);
+                "，自动打包 Zipmod " + result.PackedZipmods + " 个。记录：" + result.ManifestPath);
             string cardFolder = Path.Combine(gameBox.Text, "UserData", "chara", "female", result.EffectiveCategory);
             DialogResult open = MessageBox.Show(this,
                 "导入完成。\n分类：" + result.EffectiveCategory +
-                "\n文件：" + result.CopiedFiles + "\n\n是否打开角色卡分类文件夹？",
+                "\n文件：" + result.CopiedFiles +
+                "\n自动打包 Zipmod：" + result.PackedZipmods +
+                "\n\n是否打开角色卡分类文件夹？",
                 "完成", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (open == DialogResult.Yes && Directory.Exists(cardFolder))
                 System.Diagnostics.Process.Start("explorer.exe", "\"" + cardFolder + "\"");
@@ -256,7 +279,12 @@ namespace YuyeCardImporter
         private void SetBusy(bool busy)
         {
             sourceBox.Enabled = !busy; gameBox.Enabled = !busy; categoryBox.Enabled = !busy;
-            archiveCheck.Enabled = !busy; groupList.Enabled = !busy; scanButton.Enabled = !busy;
+            archiveCheck.Enabled = !busy; disableImportedModsCheck.Enabled = !busy;
+            preserveCardFoldersCheck.Enabled = !busy; preserveModFoldersCheck.Enabled = !busy;
+            preserveSceneFoldersCheck.Enabled = !busy;
+            groupList.Enabled = !busy; scanButton.Enabled = !busy; manageModsButton.Enabled = !busy;
+            searchCardsButton.Enabled = !busy;
+            searchModsButton.Enabled = !busy;
             previewButton.Enabled = !busy; importButton.Visible = !busy; cancelButton.Visible = busy;
             cancelButton.Enabled = busy;
         }
@@ -271,6 +299,43 @@ namespace YuyeCardImporter
                          !scanWorker.IsBusy && !importWorker.IsBusy;
             previewButton.Enabled = ready; importButton.Enabled = ready;
             if (!scanWorker.IsBusy && !importWorker.IsBusy) scanButton.Enabled = true;
+        }
+
+        private void OpenModManager(object sender, EventArgs e)
+        {
+            if (currentGameInfo == null || !currentGameInfo.IsRecognized)
+            {
+                MessageBox.Show(this, "请先选择正确的恋活2游戏根目录。", "无法管理 Mod",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            using (ModManagerForm form = new ModManagerForm(currentGameInfo.Root))
+                form.ShowDialog(this);
+            AnalyzeGameRoot();
+        }
+
+        private void OpenCardSearch(object sender, EventArgs e)
+        {
+            if (currentGameInfo == null || !currentGameInfo.IsRecognized)
+            {
+                MessageBox.Show(this, "请先选择正确的恋活2游戏根目录。", "无法搜索角色卡",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            using (CardSearchForm form = new CardSearchForm(currentGameInfo.Root))
+                form.ShowDialog(this);
+        }
+
+        private void OpenModSearch(object sender, EventArgs e)
+        {
+            if (currentGameInfo == null || !currentGameInfo.IsRecognized)
+            {
+                MessageBox.Show(this, "请先选择正确的恋活2游戏根目录。", "无法搜索 Mod",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            using (ModSearchForm form = new ModSearchForm(currentGameInfo.Root))
+                form.ShowDialog(this);
         }
     }
 }

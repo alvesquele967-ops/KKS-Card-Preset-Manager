@@ -32,7 +32,7 @@ namespace YuyeCardImporter
                     string directory = Path.GetDirectoryName(stagedPath);
                     if (!Directory.Exists(directory)) Directory.CreateDirectory(directory);
 
-                    CopyFile(mapping.Item.SourcePath, stagedPath, delegate(long fileBytes)
+                    Action<long> itemProgress = delegate(long fileBytes)
                     {
                         if (progress != null)
                         {
@@ -44,9 +44,24 @@ namespace YuyeCardImporter
                             state.CurrentRelativePath = mapping.Item.RelativePath;
                             progress(state);
                         }
-                    }, cancellationRequested);
+                    };
 
-                    File.SetLastWriteTimeUtc(stagedPath, File.GetLastWriteTimeUtc(mapping.Item.SourcePath));
+                    if (mapping.Item.Kind == ImportFileKind.UnpackedZipmod)
+                    {
+                        ZipmodPackager.Create(mapping.Item.SourcePath, stagedPath, itemProgress,
+                            cancellationRequested);
+                        result.PackedZipmods++;
+                    }
+                    else
+                    {
+                        CopyFile(mapping.Item.SourcePath, stagedPath, itemProgress,
+                            cancellationRequested);
+                    }
+
+                    File.SetLastWriteTimeUtc(stagedPath,
+                        mapping.Item.Kind == ImportFileKind.UnpackedZipmod
+                            ? Directory.GetLastWriteTimeUtc(mapping.Item.SourcePath)
+                            : File.GetLastWriteTimeUtc(mapping.Item.SourcePath));
                     completedFiles++;
                     completedBytes += mapping.Item.Length;
                     result.CopiedFiles = completedFiles;
@@ -117,7 +132,7 @@ namespace YuyeCardImporter
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             using (StreamWriter writer = new StreamWriter(path, false, new UTF8Encoding(true)))
             {
-                writer.WriteLine("幽夜角色卡导入器 - 导入记录");
+                writer.WriteLine("幽夜角色卡与 Mod 管理器 - 导入记录");
                 writer.WriteLine("时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 writer.WriteLine("来源：" + plan.SourceRoot);
                 writer.WriteLine("游戏：" + plan.GameRoot);
@@ -137,7 +152,9 @@ namespace YuyeCardImporter
             string[] relatives =
             {
                 Path.Combine("UserData", "chara", "female", plan.EffectiveCategory),
+                Path.Combine("UserData", "Studio", "scene", plan.EffectiveCategory),
                 Path.Combine("mods", plan.EffectiveCategory),
+                Path.Combine("Mod仓库", plan.EffectiveCategory),
                 Path.Combine("UserData", "CardImportAssets", plan.EffectiveCategory)
             };
 

@@ -17,7 +17,7 @@ namespace YuyeCardImporter
         public static ScanResult Scan(string sourceRoot, Action<int, string> progress)
         {
             if (string.IsNullOrWhiteSpace(sourceRoot))
-                throw new ArgumentException("请选择角色卡来源文件夹。");
+                throw new ArgumentException("请选择卡片与 Mod 来源文件夹。");
 
             string root = Path.GetFullPath(sourceRoot.Trim());
             if (!Directory.Exists(root))
@@ -27,13 +27,15 @@ namespace YuyeCardImporter
             result.SourceRoot = root;
             int visited = 0;
 
-            foreach (string file in EnumerateFilesSafely(root, result.Warnings))
+            foreach (SourceEntry entry in EnumerateEntriesSafely(root, result.Warnings))
             {
                 visited++;
                 if (progress != null && (visited == 1 || visited % 20 == 0))
-                    progress(visited, GetRelativePath(root, file));
+                    progress(visited, GetRelativePath(root, entry.Path));
 
-                ScanItem item = Classify(root, file, result.Warnings);
+                ScanItem item = entry.IsDirectory
+                    ? ClassifyUnpackedZipmod(root, entry.Path, result.Warnings)
+                    : Classify(root, entry.Path, result.Warnings);
                 result.Items.Add(item);
             }
 
@@ -63,7 +65,9 @@ namespace YuyeCardImporter
                 switch (item.Kind)
                 {
                     case ImportFileKind.CharacterCard: summary.Cards++; break;
-                    case ImportFileKind.Zipmod: summary.Mods++; break;
+                    case ImportFileKind.SceneCard: summary.Scenes++; break;
+                    case ImportFileKind.Zipmod:
+                    case ImportFileKind.UnpackedZipmod: summary.Mods++; break;
                     case ImportFileKind.Archive: summary.Archives++; break;
                     case ImportFileKind.Ignored: summary.Ignored++; break;
                     default:
@@ -90,7 +94,9 @@ namespace YuyeCardImporter
             item.CardFormat = string.Empty;
 
             string extension = info.Extension.ToLowerInvariant();
-            if (extension == ".zipmod")
+            if (extension == ".zipmod" || extension == ".zi_mod" ||
+                ((extension == ".zip" || extension == ".zi_") &&
+                 ZipmodPackager.IsZipmodArchive(file)))
             {
                 item.Kind = ImportFileKind.Zipmod;
                 return item;
@@ -115,6 +121,12 @@ namespace YuyeCardImporter
                     item.CardFormat = inspection.CardFormat;
                     return item;
                 }
+                if (inspection.IsSceneCard)
+                {
+                    item.Kind = ImportFileKind.SceneCard;
+                    item.CardFormat = inspection.CardFormat;
+                    return item;
+                }
                 if (!inspection.IsValidPng)
                     warnings.Add("无法作为有效 PNG 读取：" + relative);
             }
@@ -133,7 +145,25 @@ namespace YuyeCardImporter
             return item;
         }
 
-        private static IEnumerable<string> EnumerateFilesSafely(string root, List<string> warnings)
+        private static ScanItem ClassifyUnpackedZipmod(string root, string directory,
+            List<string> warnings)
+        {
+            string relative = GetRelativePath(root, directory);
+            ScanItem item = new ScanItem();
+            item.SourcePath = directory;
+            item.RelativePath = string.IsNullOrEmpty(relative) ? Path.GetFileName(directory) : relative;
+            item.GroupName = string.IsNullOrEmpty(relative) ? "_根目录" : GetGroupName(relative);
+            item.Kind = ImportFileKind.UnpackedZipmod;
+            item.CardFormat = string.Empty;
+            item.Length = ZipmodPackager.CalculateInputBytes(directory, delegate(string warning)
+            {
+                warnings.Add(warning);
+            });
+            return item;
+        }
+
+        private static IEnumerable<SourceEntry> EnumerateEntriesSafely(string root,
+            List<string> warnings)
         {
             Stack<string> pending = new Stack<string>();
             pending.Push(root);
@@ -150,10 +180,25 @@ namespace YuyeCardImporter
                 catch (Exception ex)
                 {
                     warnings.Add("跳过无法访问的目录：" + directory + "（" + ex.Message + "）");
+                    continue;
+                }
+
+                if (ZipmodPackager.IsUnpackedZipmodDirectory(directory))
+                {
+                    SourceEntry mod = new SourceEntry();
+                    mod.Path = directory;
+                    mod.IsDirectory = true;
+                    yield return mod;
+                    continue;
                 }
 
                 Array.Sort(files, StringComparer.CurrentCultureIgnoreCase);
-                foreach (string file in files) yield return file;
+                foreach (string file in files)
+                {
+                    SourceEntry entry = new SourceEntry();
+                    entry.Path = file;
+                    yield return entry;
+                }
 
                 Array.Sort(directories, StringComparer.CurrentCultureIgnoreCase);
                 for (int i = directories.Length - 1; i >= 0; i--)
@@ -170,6 +215,12 @@ namespace YuyeCardImporter
                     pending.Push(directories[i]);
                 }
             }
+        }
+
+        private sealed class SourceEntry
+        {
+            public string Path { get; set; }
+            public bool IsDirectory { get; set; }
         }
 
         internal static string GetRelativePath(string root, string path)

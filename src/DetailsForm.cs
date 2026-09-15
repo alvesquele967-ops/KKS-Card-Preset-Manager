@@ -47,7 +47,7 @@ namespace YuyeCardImporter
             grid.Columns.Add(new DataGridViewTextBoxColumn
                 { HeaderText = "类型", Width = 100, SortMode = DataGridViewColumnSortMode.Automatic });
             grid.Columns.Add(new DataGridViewTextBoxColumn
-                { HeaderText = "来源（保留原相对路径）", Width = 340, SortMode = DataGridViewColumnSortMode.Automatic });
+                { HeaderText = "来源相对路径", Width = 340, SortMode = DataGridViewColumnSortMode.Automatic });
             grid.Columns.Add(new DataGridViewTextBoxColumn
                 { HeaderText = "游戏内目标", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
                   SortMode = DataGridViewColumnSortMode.Automatic });
@@ -76,7 +76,9 @@ namespace YuyeCardImporter
             switch (kind)
             {
                 case ImportFileKind.CharacterCard: return "角色卡";
+                case ImportFileKind.SceneCard: return "场景卡";
                 case ImportFileKind.Zipmod: return "Zipmod";
+                case ImportFileKind.UnpackedZipmod: return "已解包 Mod → Zipmod";
                 case ImportFileKind.EyeTexture: return "眼睛贴图";
                 case ImportFileKind.FaceTexture: return "脸部贴图";
                 case ImportFileKind.BodyTexture: return "身体贴图";

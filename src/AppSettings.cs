@@ -11,12 +11,20 @@ namespace YuyeCardImporter
         public string GameRoot { get; set; }
         public string Category { get; set; }
         public bool IncludeArchives { get; set; }
+        public bool ImportModsDisabled { get; set; }
+        public bool PreserveCardFolders { get; set; }
+        public bool PreserveModFolders { get; set; }
+        public bool PreserveSceneFolders { get; set; }
 
         public AppSettings()
         {
             SourceRoot = string.Empty;
             GameRoot = string.Empty;
             Category = DateTime.Now.ToString("yyyy-MM-dd") + " 导入";
+            ImportModsDisabled = true;
+            PreserveCardFolders = false;
+            PreserveModFolders = true;
+            PreserveSceneFolders = false;
         }
 
         public static AppSettings Load()
@@ -40,6 +48,14 @@ namespace YuyeCardImporter
                     settings.Category = value;
                 if (values.TryGetValue("archives", out value))
                     settings.IncludeArchives = string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+                if (values.TryGetValue("disabledMods", out value))
+                    settings.ImportModsDisabled = string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+                if (values.TryGetValue("preserveCardFolders", out value))
+                    settings.PreserveCardFolders = string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+                if (values.TryGetValue("preserveModFolders", out value))
+                    settings.PreserveModFolders = string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+                if (values.TryGetValue("preserveSceneFolders", out value))
+                    settings.PreserveSceneFolders = string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
             }
             catch { }
             return settings;
@@ -55,7 +71,11 @@ namespace YuyeCardImporter
                     "source=" + Encode(SourceRoot),
                     "game=" + Encode(GameRoot),
                     "category=" + Encode(Category),
-                    "archives=" + Encode(IncludeArchives ? "true" : "false")
+                    "archives=" + Encode(IncludeArchives ? "true" : "false"),
+                    "disabledMods=" + Encode(ImportModsDisabled ? "true" : "false"),
+                    "preserveCardFolders=" + Encode(PreserveCardFolders ? "true" : "false"),
+                    "preserveModFolders=" + Encode(PreserveModFolders ? "true" : "false"),
+                    "preserveSceneFolders=" + Encode(PreserveSceneFolders ? "true" : "false")
                 };
                 File.WriteAllLines(SettingsPath, lines, new UTF8Encoding(false));
             }

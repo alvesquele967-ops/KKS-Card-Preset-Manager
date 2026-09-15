@@ -15,11 +15,12 @@ New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 
 $sources = Get-ChildItem -LiteralPath (Join-Path $projectRoot 'src') -Filter '*.cs' |
     Sort-Object Name | ForEach-Object FullName
-$output = Join-Path $outputDir '幽夜角色卡导入器_v1.1.exe'
+$output = Join-Path $outputDir '幽夜角色卡与Mod管理器_v1.8.exe'
 $manifest = Join-Path $projectRoot 'app.manifest'
 
 & $compiler /nologo /target:winexe /optimize+ /platform:anycpu /win32manifest:$manifest `
     /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll `
+    /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll `
     /reference:System.Windows.Forms.dll /out:$output $sources
 if ($LASTEXITCODE -ne 0) { throw "编译失败，退出码：$LASTEXITCODE" }
 

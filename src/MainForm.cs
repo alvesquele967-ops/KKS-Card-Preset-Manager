@@ -12,10 +12,15 @@ namespace YuyeCardImporter
         private TextBox gameBox;
         private TextBox categoryBox;
         private CheckBox archiveCheck;
+        private CheckBox disableImportedModsCheck;
+        private CheckBox preserveCardFoldersCheck;
+        private CheckBox preserveModFoldersCheck;
+        private CheckBox preserveSceneFoldersCheck;
         private ListView groupList;
         private TextBox logBox;
         private Label cardsValue;
         private Label modsValue;
+        private Label scenesValue;
         private Label texturesValue;
         private Label archivesValue;
         private Label sizeValue;
@@ -27,6 +32,9 @@ namespace YuyeCardImporter
         private Button previewButton;
         private Button importButton;
         private Button cancelButton;
+        private Button manageModsButton;
+        private Button searchCardsButton;
+        private Button searchModsButton;
         private BackgroundWorker scanWorker;
         private BackgroundWorker importWorker;
         private ScanResult currentScan;
@@ -35,9 +43,9 @@ namespace YuyeCardImporter
 
         public MainForm()
         {
-            Text = "幽夜角色卡导入器";
+            Text = "幽夜角色卡与 Mod 管理器";
             StartPosition = FormStartPosition.CenterScreen;
-            Size = new Size(1160, 800);
+            Size = new Size(1180, 840);
             MinimumSize = new Size(920, 650);
             BackColor = UiTheme.Background;
             ForeColor = UiTheme.Text;
@@ -51,6 +59,10 @@ namespace YuyeCardImporter
             gameBox.Text = settings.GameRoot;
             categoryBox.Text = settings.Category;
             archiveCheck.Checked = settings.IncludeArchives;
+            disableImportedModsCheck.Checked = settings.ImportModsDisabled;
+            preserveCardFoldersCheck.Checked = settings.PreserveCardFolders;
+            preserveModFoldersCheck.Checked = settings.PreserveModFolders;
+            preserveSceneFoldersCheck.Checked = settings.PreserveSceneFolders;
             AnalyzeGameRoot();
             RefreshActionState();
         }
@@ -78,6 +90,10 @@ namespace YuyeCardImporter
             settings.GameRoot = gameBox.Text.Trim();
             settings.Category = categoryBox.Text.Trim();
             settings.IncludeArchives = archiveCheck.Checked;
+            settings.ImportModsDisabled = disableImportedModsCheck.Checked;
+            settings.PreserveCardFolders = preserveCardFoldersCheck.Checked;
+            settings.PreserveModFolders = preserveModFoldersCheck.Checked;
+            settings.PreserveSceneFolders = preserveSceneFoldersCheck.Checked;
             settings.Save();
         }
 

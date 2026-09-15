@@ -62,7 +62,9 @@ namespace YuyeCardImporter
     public static class ImportPlanBuilder
     {
         public static ImportPlan Build(ScanResult scan, IEnumerable<string> selectedGroups,
-            string gameRoot, string category, bool includeArchives)
+            string gameRoot, string category, bool includeArchives, bool importModsDisabled = false,
+            bool preserveCardFolders = false, bool preserveModFolders = true,
+            bool preserveSceneFolders = false)
         {
             if (scan == null) throw new ArgumentNullException("scan");
             string root = Path.GetFullPath(gameRoot.Trim());
@@ -70,7 +72,7 @@ namespace YuyeCardImporter
 
             HashSet<string> selected = new HashSet<string>(selectedGroups,
                 StringComparer.CurrentCultureIgnoreCase);
-            if (selected.Count == 0) throw new InvalidOperationException("请至少选择一个角色分组。");
+            if (selected.Count == 0) throw new InvalidOperationException("请至少选择一个来源分组。");
 
             string requested = category.Trim();
             string effective = FindAvailableCategory(root, requested);
@@ -80,6 +82,10 @@ namespace YuyeCardImporter
             plan.RequestedCategory = requested;
             plan.EffectiveCategory = effective;
             plan.IncludeArchives = includeArchives;
+            plan.ImportModsDisabled = importModsDisabled;
+            plan.PreserveCardFolders = preserveCardFolders;
+            plan.PreserveModFolders = preserveModFolders;
+            plan.PreserveSceneFolders = preserveSceneFolders;
             HashSet<string> usedDestinations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (ScanItem item in scan.Items)
@@ -88,9 +94,10 @@ namespace YuyeCardImporter
                 if (item.Kind == ImportFileKind.Ignored) continue;
                 if (item.Kind == ImportFileKind.Archive && !includeArchives) continue;
 
-                string destination = GetDestination(root, effective, item);
+                string destination = GetDestination(root, effective, item, importModsDisabled,
+                    preserveCardFolders, preserveModFolders, preserveSceneFolders);
                 if (destination == null) continue;
-                if (item.Kind == ImportFileKind.CharacterCard)
+                if (item.IsCard || item.IsMod)
                     destination = MakeUniqueFilePath(destination, usedDestinations);
                 EnsureInsideRoot(root, destination);
                 usedDestinations.Add(destination);
@@ -104,7 +111,7 @@ namespace YuyeCardImporter
             }
 
             if (plan.Mappings.Count == 0)
-                throw new InvalidOperationException("所选分组中没有可导入的角色卡、Mod 或贴图。");
+                throw new InvalidOperationException("所选分组中没有可导入的角色卡、场景卡、Mod 或贴图。");
             return plan;
         }
 
@@ -121,17 +128,47 @@ namespace YuyeCardImporter
         private static bool CategoryExists(string root, string category)
         {
             return Directory.Exists(Path.Combine(root, "UserData", "chara", "female", category)) ||
+                   Directory.Exists(Path.Combine(root, "UserData", "Studio", "scene", category)) ||
                    Directory.Exists(Path.Combine(root, "mods", category)) ||
+                   Directory.Exists(Path.Combine(root, "Mod仓库", category)) ||
                    Directory.Exists(Path.Combine(root, "UserData", "CardImportAssets", category));
         }
 
-        private static string GetDestination(string root, string category, ScanItem item)
+        private static string GetDestination(string root, string category, ScanItem item,
+            bool importModsDisabled, bool preserveCardFolders, bool preserveModFolders,
+            bool preserveSceneFolders)
         {
             if (item.Kind == ImportFileKind.CharacterCard)
-                return Path.Combine(root, "UserData", "chara", "female", category,
-                    Path.GetFileName(item.RelativePath));
+            {
+                string cardRelative = preserveCardFolders
+                    ? StripThroughDirectory(item.RelativePath, "female")
+                    : Path.GetFileName(item.RelativePath);
+                return Path.Combine(root, "UserData", "chara", "female", category, cardRelative);
+            }
+            if (item.Kind == ImportFileKind.SceneCard)
+            {
+                string sceneRelative = preserveSceneFolders
+                    ? StripThroughDirectory(item.RelativePath, "scene")
+                    : Path.GetFileName(item.RelativePath);
+                return Path.Combine(root, "UserData", "Studio", "scene", category, sceneRelative);
+            }
             if (item.Kind == ImportFileKind.Zipmod)
-                return Path.Combine(root, "mods", category, item.RelativePath);
+            {
+                string modRelative = preserveModFolders
+                    ? StripThroughDirectory(item.RelativePath, "mods")
+                    : Path.GetFileName(item.RelativePath);
+                return Path.Combine(root, importModsDisabled ? "Mod仓库" : "mods", category,
+                    modRelative);
+            }
+            if (item.Kind == ImportFileKind.UnpackedZipmod)
+            {
+                string relative = item.RelativePath;
+                if (string.IsNullOrEmpty(relative)) relative = Path.GetFileName(item.SourcePath);
+                if (preserveModFolders) relative = StripThroughDirectory(relative, "mods");
+                else relative = Path.GetFileName(relative);
+                return Path.Combine(root, importModsDisabled ? "Mod仓库" : "mods", category,
+                    relative + ".zipmod");
+            }
 
             if (item.IsTexture || item.Kind == ImportFileKind.Archive)
             {
@@ -142,6 +179,18 @@ namespace YuyeCardImporter
                     relativeDirectory, bucket, Path.GetFileName(item.RelativePath));
             }
             return null;
+        }
+
+        private static string StripThroughDirectory(string relativePath, string marker)
+        {
+            string[] parts = relativePath.Split(new[] { Path.DirectorySeparatorChar,
+                Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = parts.Length - 2; i >= 0; i--)
+            {
+                if (string.Equals(parts[i], marker, StringComparison.OrdinalIgnoreCase))
+                    return string.Join(Path.DirectorySeparatorChar.ToString(), parts.Skip(i + 1).ToArray());
+            }
+            return relativePath;
         }
 
         private static string MakeUniqueFilePath(string path, HashSet<string> used)
@@ -155,7 +204,7 @@ namespace YuyeCardImporter
                 string candidate = Path.Combine(directory, name + " (" + i + ")" + extension);
                 if (!used.Contains(candidate)) return candidate;
             }
-            throw new IOException("同名角色卡过多，无法生成唯一文件名：" + Path.GetFileName(path));
+            throw new IOException("同名导入文件过多，无法生成唯一文件名：" + Path.GetFileName(path));
         }
 
         private static string GetBucket(ImportFileKind kind)

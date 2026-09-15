@@ -8,6 +8,7 @@ namespace YuyeCardImporter
     {
         public bool IsValidPng { get; set; }
         public bool IsCharacterCard { get; set; }
+        public bool IsSceneCard { get; set; }
         public long PngEndOffset { get; set; }
         public long TrailingBytes { get; set; }
         public string CardFormat { get; set; }
@@ -57,7 +58,12 @@ namespace YuyeCardImporter
                 int sampleLength = (int)Math.Min(result.TrailingBytes, 131072L);
                 byte[] sample = reader.ReadBytes(sampleLength);
 
-                if (ContainsAscii(sample, "KoiKatuCharaSun"))
+                if (HasSceneVersionHeader(sample))
+                {
+                    result.IsSceneCard = true;
+                    result.CardFormat = "KKS Scene";
+                }
+                else if (ContainsAscii(sample, "KoiKatuCharaSun"))
                 {
                     result.IsCharacterCard = true;
                     result.CardFormat = "KKS";
@@ -76,6 +82,21 @@ namespace YuyeCardImporter
             }
 
             return result;
+        }
+
+        private static bool HasSceneVersionHeader(byte[] data)
+        {
+            if (data == null || data.Length < 8) return false;
+            int length = data[0];
+            if (length < 5 || length > 24 || data.Length < length + 1) return false;
+            string version = Encoding.ASCII.GetString(data, 1, length);
+            int dots = 0;
+            foreach (char c in version)
+            {
+                if (c == '.') { dots++; continue; }
+                if (c < '0' || c > '9') return false;
+            }
+            return dots >= 2;
         }
 
         private static bool Matches(byte[] left, byte[] right)

@@ -6,7 +6,9 @@ namespace YuyeCardImporter
     public enum ImportFileKind
     {
         CharacterCard,
+        SceneCard,
         Zipmod,
+        UnpackedZipmod,
         EyeTexture,
         FaceTexture,
         BodyTexture,
@@ -23,6 +25,20 @@ namespace YuyeCardImporter
         public ImportFileKind Kind { get; set; }
         public string CardFormat { get; set; }
         public long Length { get; set; }
+
+        public bool IsMod
+        {
+            get
+            {
+                return Kind == ImportFileKind.Zipmod ||
+                       Kind == ImportFileKind.UnpackedZipmod;
+            }
+        }
+
+        public bool IsCard
+        {
+            get { return Kind == ImportFileKind.CharacterCard || Kind == ImportFileKind.SceneCard; }
+        }
 
         public bool IsTexture
         {
@@ -53,6 +69,7 @@ namespace YuyeCardImporter
     {
         public string Name { get; set; }
         public int Cards { get; set; }
+        public int Scenes { get; set; }
         public int Mods { get; set; }
         public int Textures { get; set; }
         public int Archives { get; set; }
@@ -100,6 +117,10 @@ namespace YuyeCardImporter
         public string RequestedCategory { get; set; }
         public string EffectiveCategory { get; set; }
         public bool IncludeArchives { get; set; }
+        public bool ImportModsDisabled { get; set; }
+        public bool PreserveCardFolders { get; set; }
+        public bool PreserveModFolders { get; set; }
+        public bool PreserveSceneFolders { get; set; }
         public List<ImportMapping> Mappings { get; private set; }
         public long TotalBytes { get; set; }
     }
@@ -118,6 +139,7 @@ namespace YuyeCardImporter
         public string EffectiveCategory { get; set; }
         public int CopiedFiles { get; set; }
         public long CopiedBytes { get; set; }
+        public int PackedZipmods { get; set; }
         public string ManifestPath { get; set; }
         public bool Cancelled { get; set; }
     }
