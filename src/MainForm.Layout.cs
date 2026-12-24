@@ -10,14 +10,20 @@ namespace KksCardManager
         {
             var header = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = Color.FromArgb(21,39,64) };
             var title = UiTheme.MakeLabel("KKS Card && Preset Manager", Color.White);
-            title.Dock=DockStyle.Left; title.Width=318; title.Padding=new Padding(20,0,0,0);
+            title.Dock=DockStyle.Left; title.Width=318; title.Padding=new Padding(20,0,0,0); title.AutoEllipsis=true;
             title.Font=new Font("Segoe UI",15F,FontStyle.Bold);
             var cards=Nav("卡片与 Mod", 0);
             var skins=Nav("预设库", 1);
             var settingsLink=Nav("迁入旧设置", 2);
             var folder=Nav("数据目录", 3);
-            folder.Dock=settingsLink.Dock=DockStyle.Right;
-            header.Controls.AddRange(new Control[]{skins,cards,title,settingsLink,folder});
+            var historyLink=Nav("历史与回收站", 4);
+            var diagLink=Nav("环境自检", 5);
+            historyLink.Width=102; diagLink.Width=88;
+            folder.Width=82; settingsLink.Width=96;
+            historyLink.Dock=diagLink.Dock=settingsLink.Dock=folder.Dock=DockStyle.Right;
+            historyLink.Click+=delegate { OpenHistory(); };
+            diagLink.Click+=delegate { OpenDiagnostics(); };
+            header.Controls.AddRange(new Control[]{skins,cards,title,historyLink,diagLink,settingsLink,folder});
             var host=new Panel {Dock=DockStyle.Fill,AutoScroll=true};
             presets=new PresetPanel(()=>gameBox.Text.Trim()) {Dock=DockStyle.Fill,Visible=false};
             Controls.Add(host); Controls.Add(header);

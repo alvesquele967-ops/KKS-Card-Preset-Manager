@@ -40,13 +40,14 @@ namespace KksCardManager
         private ScanResult currentScan;
         private GameRootInfo currentGameInfo;
         private AppSettings settings;
+        private Timer historyTimer;
 
         public MainForm()
         {
             Text = "KKS Card & Preset Manager";
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(1290, 825);
-            MinimumSize = new Size(760, 530);
+            MinimumSize = new Size(940, 600);
             BackColor = UiTheme.Background;
             ForeColor = UiTheme.Text;
             Font = UiTheme.NormalFont;
@@ -57,6 +58,13 @@ namespace KksCardManager
             InitializeLayout();
             InitializeWorkers();
             LoadSettings(AppSettings.Load());
+            Shown += delegate { RunStartupMaintenance(); };
+            historyTimer = new Timer { Interval = 30 * 60 * 1000 };
+            historyTimer.Tick += delegate
+            {
+                if (Application.OpenForms.Count == 1 && !presets.IsBusy) RunStartupMaintenance();
+            };
+            historyTimer.Start();
             ResumeLayout(true);
         }
 
@@ -77,6 +85,7 @@ namespace KksCardManager
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
+            if (historyTimer != null) historyTimer.Stop();
             if (importWorker != null && importWorker.IsBusy)
             {
                 DialogResult answer = MessageBox.Show(this,

@@ -155,13 +155,20 @@ def compare(item,oid):
     return count,diff
 
 
-def backup():
-    dest=DATA/'Backups'/(time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:8]+'.png')
-    dest.parent.mkdir(exist_ok=True,parents=True)
-    studio.raw_rpc('studio_save_scene',dict(path=str(dest),updateSavePath=False))
-    if not dest.exists() or dest.stat().st_size<32:
-        raise RuntimeError('场景备份未生成，已停止')
-    return dest
+def backup(title,reason,item=None,actor_ids=()):
+    uid,dest=lib.reserve_history('.png')
+    try:
+        studio.raw_rpc('studio_save_scene',dict(path=str(dest),updateSavePath=False))
+        if not dest.exists() or dest.stat().st_size<32:
+            raise RuntimeError('场景备份未生成，已停止')
+        record=lib.add_history_record(uid,'scene',dest,title,reason,
+                                       preset_name=(item or {}).get('name',''),
+                                       actor_ids=actor_ids)
+        record['path']=str(dest)
+        return record
+    except Exception:
+        dest.unlink(missing_ok=True)
+        raise
 
 
 def legacy_overlay(item):
@@ -215,8 +222,8 @@ def apply(q):
     if item['mode']=='Live':
         for oid in ids:
             changes(item,oid)
-    dest=backup()
-    messages=['备份 '+str(dest)]
+    dest=backup('应用前场景','apply',item,ids)
+    messages=['备份 '+dest['path']]
     for oid in ids:
         try:
             if not any(c['id']==oid and c['name']==available[oid] for c in studio.characters()):
@@ -236,25 +243,149 @@ def apply(q):
         except Exception as exc:
             messages.append(f'[{oid}] 错误 {exc}')
             traceback.print_exc()
-    return dict(message='\n'.join(messages),failed=any('错误 ' in s or '差异 ' in s and '差异 0 项' not in s for s in messages))
+    return dict(message='\n'.join(messages),failed=any('错误 ' in s or '差异 ' in s and '差异 0 项' not in s for s in messages),
+                backupId=dest.get('id',''))
+
+
+def preflight(q):
+    item=validate(q['item'])
+    checks=[]
+    errors=0
+    warnings=0
+    def add(level,label,detail):
+        nonlocal errors,warnings
+        checks.append(dict(level=level,label=label,detail=detail))
+        if level=='error':
+            errors+=1
+        elif level=='warn':
+            warnings+=1
+    rows=item['rows']
+    enabled=[r for r in rows if r.get('on')]
+    add('info','预设', f'{item["name"]} · {item["mode"]} · 启用 {len(enabled)} / {len(rows)} 项')
+    force=bool(q.get('force',True))
+    if item['mode']=='Az':
+        add('info','处理流程','转换为 Az（强制）' if force else '保留原图/Az 兼容流程')
+    resources=lib.resources(item,force)
+    ready=[r for r in resources if r['status']=='就绪']
+    missing=[r for r in resources if r['status']!='就绪']
+    if missing:
+        detail='{} / {} 项就绪；未就绪：'.format(len(ready),len(resources))+ '；'.join(
+            r['key']+'（'+r['status']+'）' for r in missing[:8])
+        if len(missing)>8:
+            detail+=' 等 '+str(len(missing))+' 项'
+        add('error','依赖检查',detail)
+    else:
+        add('ok','依赖检查', str(len(ready))+' 项全部就绪')
+    unknown=[r for r in resources if not r.get('known')]
+    if unknown:
+        add('warn','署名/许可',str(len(unknown))+' 项来源或许可未登记，导出时会列出提示')
+    else:
+        add('ok','署名/许可',str(len(resources))+' 项已登记来源')
+    ids=list(q.get('ids') or [])
+    names=list(q.get('names') or [])
+    if not ids:
+        add('error','目标角色','未选择角色')
+    else:
+        add('info','目标角色','已选择 '+str(len(ids))+' 名角色')
+    available=None
+    if ids:
+        try:
+            available={c['id']:c['name'] for c in studio.characters()}
+            add('ok','Studio','连接正常，当前场景有 '+str(len(available))+' 名角色')
+        except Exception as exc:
+            add('error','Studio','无法连接 KKMCP/Studio：'+str(exc))
+    usable=False
+    if ids and available is not None:
+        gone=[oid for oid in ids if oid not in available]
+        if gone:
+            add('error','目标角色','角色已改变：'+', '.join(str(x) for x in gone))
+        elif names and len(names)==len(ids) and any(available.get(oid)!=names[i] for i,oid in enumerate(ids)):
+            add('error','目标角色','角色名称已改变，请重新刷新并勾选')
+        else:
+            usable=True
+            add('ok','目标角色','目标可用：'+'、'.join('['+str(oid)+'] '+str(available[oid]) for oid in ids))
+    if usable and item['mode']=='Live':
+        for oid in ids:
+            try:
+                guards,groups=changes(item,oid)
+                count=sum(len(group) for group in groups)
+                add('ok','Live 预检','['+str(oid)+'] 可直接写入 '+str(count)+' 项')
+            except Exception as exc:
+                add('error','Live 预检','['+str(oid)+'] '+str(exc))
+    elif usable and item['mode']=='Az':
+        for oid in ids:
+            try:
+                inventory=studio.raw_rpc('studio_list_chara_materials',dict(objectId=oid))
+                shaders=sorted({str(m.get('shader','')) for r in inventory.get('renderers',[])
+                                for m in r.get('materials',[]) if m.get('shader')})
+                add('info','Az 预检','['+str(oid)+'] 当前材质 '+str(len(shaders))+' 种；'+
+                    ('含 Az/StandardSkin' if 'Az/StandardSkin' in shaders else '不含 Az/StandardSkin，将按所选流程转换'))
+            except Exception as exc:
+                add('warn','Az 预检','['+str(oid)+'] 无法读取材质信息：'+str(exc))
+    add('info','备份','确认后会先创建场景备份并写入历史，再开始写入；可在历史中回滚')
+    ok=not errors
+    marks={'error':'错误','warn':'警告','ok':'通过','info':'信息'}
+    message='\n'.join('['+marks.get(c['level'],'信息')+'] '+c['label']+'：'+c['detail'] for c in checks)
+    message+='\n\n'+('前置检查通过，可以应用。' if ok else '存在未通过项，请先处理。')
+    return dict(ok=ok,checks=checks,errors=errors,warnings=warnings,message=message)
+
+
+def rollback(q):
+    target=lib.history_get(q['id'])
+    if target is None or target.get('kind')!='scene':
+        raise ValueError('找不到可回滚的场景备份')
+    path=Path(target['path'])
+    if not path.is_file():
+        raise ValueError('场景备份文件不存在')
+    with path.open('rb') as source:
+        if source.read(8)!=b'\x89PNG\r\n\x1a\n':
+            raise ValueError('该历史文件不是有效的场景 PNG')
+    safety=backup('回滚前场景','rollback')
+    studio.raw_rpc('studio_load_scene',dict(path=str(path),additive=False))
+    time.sleep(1.0)
+    return dict(message='已回滚到历史场景：'+str(target.get('title',''))+'\n回滚前场景已备份：'+safety['path'],
+                backupId=safety.get('id',''),restoredId=target.get('id',''))
 
 
 def run(q):
     op=q['op']
     if op=='catalog':
         return lib.catalog()
+    if op=='history':
+        return lib.history_list()
+    if op=='historyAuto':
+        cleared=lib.prepare_history()
+        return dict(message='已自动清理历史：'+str(cleared.get('removed',0))+' 个文件' if cleared else '',
+                    cleared=bool(cleared))
+    if op=='historySet':
+        settings=lib.history_set(bool(q.get('enabled')),q.get('intervalDays'))
+        return dict(message='历史清理设置已保存',settings=settings)
+    if op=='historyDelete':
+        return lib.history_delete(q['id'])
+    if op=='historyClear':
+        removed=lib.clear_history()
+        return dict(message='已清空历史：'+str(removed)+' 个文件',removed=removed)
+    if op=='historyRestore':
+        return lib.history_restore(q['id'])
+    if op=='rollback':
+        return rollback(q)
+    if op=='preflight':
+        return preflight(q)
+    if op=='download':
+        return lib.download_resource(validate(q['item']),q['value'])
+    if op=='diagnose':
+        from diagnostics import diagnose
+        return diagnose(q.get('version',''),q.get('game',''))
+    if op=='diagnosticPack':
+        from diagnostics import diagnostic_pack
+        return diagnostic_pack(q.get('version',''),q.get('game',''))
     if op=='save':
         return dict(id=lib.store(q['item'],q.get('id'),q.get('revision')))
     if op=='delete':
         if q['id'].startswith('builtin:'):
             return lib.delete_builtin(q['id'])
-        p=lib.user_path(q['id'])
-        if lib.digest(p)!=q['revision']:
-            raise ValueError('文件已更改，请刷新')
-        dest=DATA/'History'/f'deleted-{p.stem}-{time.time_ns()}.json'
-        dest.parent.mkdir(exist_ok=True)
-        p.rename(dest)
-        return dict(message='已移至 History')
+        hist_id=lib.delete_preset(q['id'],q.get('revision',''))
+        return dict(message='已移至 History',historyId=hist_id)
     if op=='import':
         ids=lib.import_file(Path(q['path']))
         return dict(id=ids[0],message='已导入 '+str(len(ids))+' 套')
@@ -263,8 +394,18 @@ def run(q):
         path=Path(q['path'])
         if path.suffix.lower()!='.json' or path.resolve().is_relative_to(lib.USER):
             raise ValueError('请选择用户库以外的 JSON 文件')
-        lib.save_json(path,item)
-        return dict(message='已导出配置，不含资源文件')
+        data,credit_data=lib.export_metadata(item)
+        sidecar=lib.credits_path(path)
+        text=lib.credits_markdown(credit_data)
+        temp=sidecar.with_suffix(sidecar.suffix+'.tmp')
+        temp.write_text(text,encoding='utf-8')
+        temp.replace(sidecar)
+        lib.save_json(path,data)
+        unknown=len(credit_data.get('unknown',[]))
+        message='已导出配置和 credits 清单（'+sidecar.name+'），不含资源文件'
+        if unknown:
+            message+='；有 '+str(unknown)+' 项来源/许可未登记'
+        return dict(message=message,creditsPath=str(sidecar),unknown=unknown)
     if op=='bind':
         return lib.bind(Path(q['path']),q['kind'])
     if op=='resources':
@@ -276,9 +417,9 @@ def run(q):
         path=resolve(r['value'])
         if r['kind']!='card' or path.suffix.lower()!='.png' or r.get('hash')!=lib.digest(path):
             raise ValueError('角色卡已变化，请重新绑定')
-        dest=backup()
+        dest=backup('载入角色卡前场景','loadCard')
         result=studio.raw_rpc('studio_load_chara',dict(path=str(path),sex=q['sex']))
-        return dict(message='已加载角色 '+str(result['objectId'])+'。备份 '+str(dest))
+        return dict(message='已加载角色 '+str(result['objectId'])+'。备份 '+dest['path'])
     if op=='capture':
         if q.get('actor') and q['actor'] not in studio.characters():
             raise ValueError('角色已变化，请重新刷新')
@@ -291,10 +432,10 @@ def run(q):
         log.write_text(result['message'],encoding='utf-8')
         return result
     if op=='restore':
-        dest=backup()
+        dest=backup('还原发丝前场景','restore',actor_ids=q.get('ids',[]))
         for oid in q['ids']:
             request(oid,'restore')
-        return dict(message='发丝已还原。备份 '+str(dest))
+        return dict(message='发丝已还原。备份 '+dest['path'])
     if op=='shot':
         from kk_postfx import grab
         path=DATA/'Shots'/(time.strftime('%Y%m%d-%H%M%S')+'.png')
@@ -314,6 +455,10 @@ def run(q):
 if __name__=='__main__':
     inp,out=map(Path,sys.argv[1:3])
     DATA.mkdir(exist_ok=True,parents=True)
+    try:
+        lib.prepare_history()
+    except Exception:
+        traceback.print_exc()
     try:
         result=run(lib.read(inp))
     except (Exception,SystemExit) as exc:

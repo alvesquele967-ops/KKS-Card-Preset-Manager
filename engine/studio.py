@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SETTINGS = json.loads((HERE / "profiles.json").read_text(encoding="utf-8"))
-ENDPOINT = "http://127.0.0.1:8765/mcp"
+ENDPOINT = os.environ.get("KKS_MCP_ENDPOINT", "http://127.0.0.1:8765/mcp")
 AX_MAPS = {
     "body": {
         "NormalMap": "body_normalmap_preset.png",
@@ -138,7 +138,7 @@ def ensure_inputs(oid, material, expected, directory):
 
 def set_skin_shader_preserving_albedo(oid, material, before=None):
     """Convert once. Pre-captured inputs remain available throughout the batch."""
-    work = Path(os.environ["KKS_DATA"]) / "Backups"
+    work = Path(os.environ["KKS_DATA"]) / "Temp"
     work.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="az-albedo-", dir=work) as folder:
         if before is None:

@@ -39,12 +39,16 @@ class UiSmoke
                 f.ClientSize=new Size(1320,827);
                 await Task.Delay(300);
                 Shot(f,"ui-import");
+                if(f.Controls.Find("Nav4",true).Length!=1 || f.Controls.Find("Nav5",true).Length!=1)
+                    throw new Exception("history or diagnostics navigation missing");
                 ((Button)f.Controls.Find("Nav1",true)[0]).PerformClick();
                 var p=Field<PresetPanel>(f,"presets");
                 await Wait(p);
+                if(Field<Button>(p,"rollbackLast").Enabled)throw new Exception("rollback starts enabled");
                 Shot(f,"ui-library");
                 Field<Button>(p,"links").PerformClick();
                 await Wait(p);
+                if(Field<DataGridView>(p,"files").ColumnCount!=6)throw new Exception("resource attribution columns missing");
                 Shot(f,"ui-resources");
                 Field<Button>(p,"parameters").PerformClick();
                 var l=Field<ListBox>(p,"list");

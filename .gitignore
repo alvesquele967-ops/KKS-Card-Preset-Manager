@@ -58,6 +58,7 @@ $RECYCLE.BIN/
 !docs/ui-library.png
 !docs/ui-import.png
 !docs/ui-resources.png
+!docs/ui-history.png
 *.jpg
 *.jpeg
 *.webp

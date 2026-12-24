@@ -187,7 +187,10 @@ namespace KksCardManager
         {
             if(model==null)return;
             using(var dlg=new SaveFileDialog{Filter="预设配置|*.json",FileName="Preset.json"}){
-                if(dlg.ShowDialog()==DialogResult.OK)await Run(new{op="export",item=Snapshot(),path=dlg.FileName},"正在导出…");
+                if(dlg.ShowDialog()==DialogResult.OK){
+                    var result=await Run(new{op="export",item=Snapshot(),path=dlg.FileName},"正在导出并生成 credits 清单…");
+                    if(result!=null)MessageBox.Show(this,result.Str("message"),"导出完成",MessageBoxButtons.OK,MessageBoxIcon.Information);
+                }
             }
         }
         async void Bind(string kind,DataGridViewRow replace=null)
@@ -227,16 +230,27 @@ namespace KksCardManager
         {
             if(model==null)return;
             files.Rows.Clear();
-            var r=await Run(new{op="resources",item=Snapshot(),force=force.Checked},"正在检测安装位置…");
+            var r=await Run(new{op="resources",item=Snapshot(),force=force.Checked},"正在检测安装位置与来源…");
             if(r==null)return;
-            int bad=0;
+            int bad=0,unknown=0;
             foreach(var f in r.Rows("files")){
-                var x=files.Rows[files.Rows.Add(f.Str("status"),f.Str("key"),f.Str("value"))];x.Tag=f;
-                x.Cells[2].ToolTipText=f.Str("path");
+                var x=files.Rows[files.Rows.Add(f.Str("status"),f.Str("key"),f.Str("author"),
+                    f.Str("license"),f.Str("source"),f.Str("value"))];x.Tag=f;
+                x.Cells[5].ToolTipText=f.Str("path");
+                string link=f.Str("url");
+                if(f.Str("download").Length>0)link+=(link.Length>0?"\n":"")+"可直接下载："+f.Str("download");
+                if(link.Length>0)x.Cells[4].ToolTipText=link;
+                if(f.Str("known")!="True"){
+                    unknown++;
+                    x.Cells[2].Style.ForeColor=UiTheme.Warning;
+                    x.Cells[3].Style.ForeColor=UiTheme.Warning;
+                    x.Cells[4].Style.ForeColor=UiTheme.Warning;
+                    x.Cells[2].ToolTipText="来源、作者或许可未登记，导出 credits 时会标记";
+                }
                 bool ok=f.Str("status")=="就绪";if(!ok)bad++;
                 x.Cells[0].Style.ForeColor=ok?UiTheme.Accent2:UiTheme.Warning;
             }
-            info.Text=files.Rows.Count+" 项依赖   /   "+bad+" 项需处理     ·    悬停位置可查看完整路径";
+            info.Text=files.Rows.Count+" 项依赖   /   "+bad+" 项需处理   /   "+unknown+" 项来源未登记     ·    悬停可查看路径与来源链接";
             Message(info.Text);
         }
         void Repair()
@@ -253,6 +267,24 @@ namespace KksCardManager
             Uri uri;
             if(Uri.TryCreate(((Map)files.CurrentRow.Tag).Str("url"),UriKind.Absolute,out uri) && uri.Scheme=="https")Process.Start(uri.AbsoluteUri);
             else Help();
+        }
+        async void DownloadSelected()
+        {
+            if(files.CurrentRow==null){Message("请先选择一行资源。");return;}
+            var f=(Map)files.CurrentRow.Tag;
+            if(f.Str("download").Length>0){
+                var r=await Run(new{op="download",item=Snapshot(),value=f.Str("value")},"正在下载公开原图…");
+                if(r!=null){MessageBox.Show(this,r.Str("message"),"下载资源",MessageBoxButtons.OK,MessageBoxIcon.Information);CheckFiles();}
+                return;
+            }
+            if(f.Str("url").Length>0){Visit();return;}
+            if(f.Str("known")=="True"){
+                MessageBox.Show(this,"该资源已安装在本地或由本机生成，无需下载。需要重建衍生图时点击“生成衍生图”。",
+                    "资源来源",MessageBoxButtons.OK,MessageBoxIcon.Information);
+                return;
+            }
+            MessageBox.Show(this,"该资源来源与许可未登记，无法提供可靠下载链接。请按来源页或作者说明核对。",
+                "来源未登记",MessageBoxButtons.OK,MessageBoxIcon.Warning);
         }
         async void Sources()
         {
@@ -303,7 +335,7 @@ namespace KksCardManager
             var answer=MessageBox.Show(this,"备份后载入角色卡。请选择角色类型。\n是 = 女，否 = 男。","载入角色卡",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
             if(answer==DialogResult.Cancel)return;
             var r2=await Run(new{op="loadCard",card,sex=answer==DialogResult.Yes?"female":"male"},"正在备份并加载…");
-            if(r2!=null)RefreshActors();
+            if(r2!=null){ClearRollback();RefreshActors();}
         }
         async void RefreshActors()
         {
@@ -330,16 +362,50 @@ namespace KksCardManager
         {
             var ids=Targets();
             if(ids.Length==0 || model==null){Message("请刷新并勾选目标角色。");return;}
-            if(!Ask("将 “"+title.Text+"” 应用至 "+ids.Length+" 名角色？\n自动备份当前场景。勾选的贴图会替换目标对应槽位。"))return;
             var names=actors.CheckedIndices.Cast<int>().Select(i=>characters[i].Str("name")).ToArray();
-            var result=await Run(new{op="apply",ids,names,item=Snapshot(),force=force.Checked,lights=lights.Checked,
-                normal=new[]{"auto","ax","source"}[normal.SelectedIndex]},"正在检测、备份并应用，请勿切换场景…");
-            if(result!=null && result.Str("failed")=="True")MessageBox.Show(this,"存在未完成项，请查看数据目录中的 LastApply.txt。","应用结果",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+            var item=Snapshot();
+            var pre=await Run(new{op="preflight",ids,names,item,force=force.Checked,lights=lights.Checked,
+                normal=new[]{"auto","ax","source"}[normal.SelectedIndex]},"正在执行应用前检查…");
+            if(pre==null)return;
+            if(pre.Str("ok")!="True"){
+                MessageBox.Show(this,pre.Str("message"),"应用前检查未通过",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+                return;
+            }
+            if(!Ask(pre.Str("message")+"\n\n继续备份场景并应用？"))return;
+            var result=await Run(new{op="apply",ids,names,item,force=force.Checked,lights=lights.Checked,
+                normal=new[]{"auto","ax","source"}[normal.SelectedIndex]},"正在备份并应用，请勿切换场景…");
+            if(result==null)return;
+            string backupId=result.Str("backupId");
+            if(backupId.Length>0){lastRollbackId=backupId;rollbackLast.Enabled=true;}
+            if(result.Str("failed")=="True")MessageBox.Show(this,"存在未完成项，请查看数据目录中的 LastApply.txt。","应用结果",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+        }
+        async void RollbackLast()
+        {
+            if(lastRollbackId.Length==0){Message("当前会话没有可回滚的应用，请在“历史与回收站”选择场景备份。");return;}
+            if(!Ask("回滚到最近一次应用前的场景？\n\n当前场景会先创建新的安全备份，再载入历史场景。"))return;
+            var result=await Run(new{op="rollback",id=lastRollbackId},"正在备份当前场景并回滚…");
+            if(result==null)return;
+            ClearRollback();
+            RefreshActors();
+        }
+        void ClearRollback()
+        {
+            lastRollbackId="";
+            if(rollbackLast!=null)rollbackLast.Enabled=false;
+        }
+        public void RefreshAfterHistory(bool libraryChanged,bool sceneRestored)
+        {
+            if(sceneRestored){ClearRollback();RefreshActors();}
+            if(libraryChanged && loaded){
+                if(dirty && !Ask("预设库已变化。放弃当前未保存的修改并刷新？"))return;
+                Reload(Id);
+            }
         }
         async void Restore()
         {
             var ids=Targets();if(ids.Length==0){Message("请勾选角色。");return;}
-            await Run(new{op="restore",ids},"正在备份并还原发丝…");
+            var result=await Run(new{op="restore",ids},"正在备份并还原发丝…");
+            if(result!=null)ClearRollback();
         }
         async void Shot()
         {

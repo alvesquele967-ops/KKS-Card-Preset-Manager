@@ -32,7 +32,8 @@ namespace KksCardManager
         readonly TableLayoutPanel layout=Table(3,1);
         List<Map> entries=new List<Map>(), visible=new List<Map>(), characters=new List<Map>();
         Map current, model;
-        Button save,remove,parameters,links;
+        Button save,remove,parameters,links,rollbackLast;
+        string lastRollbackId="";
         bool busy,loaded,loading,dirty;
         string Id {get{return current.Str("id");}}
         bool Locked {get{return Id.StartsWith("builtin:");}}
@@ -85,6 +86,8 @@ namespace KksCardManager
         {
             c.Dock=DockStyle.Fill;c.Margin=new Padding(3,6,3,3);return c;
         }
+
+        public bool IsBusy { get { return busy; } }
 
         public PresetPanel(Func<string> gameRoot)
         {
@@ -170,9 +173,15 @@ namespace KksCardManager
             for(int i=0;i<widths.Length;i++){grid.Columns[i].Width=widths[i];grid.Columns[i].SortMode=DataGridViewColumnSortMode.NotSortable;}
             grid.Columns[4].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;grid.Columns[4].MinimumWidth=110;
             editor.Controls.Add(grid);editor.Controls.Add(tools);
-            foreach(string key in new[]{"状态","资源","放置位置"})files.Columns.Add(key,key);
-            files.ReadOnly=true;files.Columns[0].Width=86;files.Columns[1].Width=205;files.Columns[2].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;
-            var actions=Bar(Btn("重新检测",CheckFiles,82),Btn("修复路径",Repair,82),Btn("来源页",Visit,70),Btn("载入角色卡",LoadCard,95),Btn("选择原包",Sources,86),Btn("生成衍生图",Prepare,94),Btn("资源指南",Help,83));
+            foreach(string key in new[]{"状态","资源","作者","许可","来源","放置位置"})files.Columns.Add(key,key);
+            files.ReadOnly=true;
+            int[] fileWidths={56,130,140,132,150,0};
+            for(int i=0;i<fileWidths.Length;i++)files.Columns[i].Width=fileWidths[i];
+            files.Columns[5].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;files.Columns[5].MinimumWidth=130;
+            files.CellDoubleClick+=delegate(object sender,DataGridViewCellEventArgs e){
+                if(e.RowIndex>=0 && e.ColumnIndex==4 && files.CurrentRow!=null)DownloadSelected();
+            };
+            var actions=Bar(Btn("重新检测",CheckFiles,82),Btn("修复路径",Repair,78),Btn("来源页",Visit,62),Btn("下载所选",DownloadSelected,78),Btn("载入角色卡",LoadCard,92),Btn("选择原包",Sources,82),Btn("生成衍生图",Prepare,90),Btn("资源指南",Help,80));
             actions.Dock=DockStyle.Bottom;actions.Height=49;
             resources.Controls.Add(files);resources.Controls.Add(actions);
             ShowFiles(false);
@@ -209,8 +218,9 @@ namespace KksCardManager
             pane.Controls.Add(Bar(Btn("刷新角色",RefreshActors,102),Btn("ReShade 截图",Shot,111)));
             pane.Controls.Add(actors);pane.Controls.Add(Bar(Btn("读取为新预设",ReadActor,124),Btn("还原发丝",Restore,90)));
             pane.Controls.Add(Bar(force,lights));normal.Width=108;pane.Controls.Add(Bar(hair,normal));
-            var start=Btn("备份场景并应用",Apply,215,true);start.Dock=DockStyle.Fill;pane.Controls.Add(start);
-            pane.Controls.Add(Bar(Btn("打开备份",delegate {Workspace.Open("Backups");},102),Btn("使用说明",Help,102)));
+            var start=Btn("预检、备份并应用",Apply,215,true);start.Dock=DockStyle.Fill;pane.Controls.Add(start);
+            rollbackLast=Btn("回滚本次应用",RollbackLast,112);rollbackLast.Enabled=false;
+            pane.Controls.Add(Bar(rollbackLast,Btn("使用说明",Help,102)));
             pane.Controls.Add(status);
             status.Text="先在卡片页设置游戏目录，再刷新 Studio 角色。";
         }

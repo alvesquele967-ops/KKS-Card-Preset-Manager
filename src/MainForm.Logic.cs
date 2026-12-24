@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace KksCardManager
@@ -302,6 +303,28 @@ namespace KksCardManager
                          !scanWorker.IsBusy && !importWorker.IsBusy;
             previewButton.Enabled = ready; importButton.Enabled = ready;
             if (!scanWorker.IsBusy && !importWorker.IsBusy) scanButton.Enabled = true;
+        }
+
+        private void OpenHistory()
+        {
+            using (HistoryForm form = new HistoryForm(gameBox.Text.Trim()))
+            {
+                form.ShowDialog(this);
+                if (presets != null)
+                    presets.RefreshAfterHistory(form.LibraryChanged, form.SceneRestored);
+            }
+        }
+
+        private void OpenDiagnostics()
+        {
+            using (DiagnosticsForm form = new DiagnosticsForm(gameBox.Text.Trim()))
+                form.ShowDialog(this);
+        }
+
+        private async void RunStartupMaintenance()
+        {
+            try { await Engine.Run(new { op = "historyAuto" }, gameBox.Text.Trim()); }
+            catch { }
         }
 
         private void OpenModManager(object sender, EventArgs e)

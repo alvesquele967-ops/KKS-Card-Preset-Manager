@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ["KKS_DATA"])
-WORK = DATA / 'Backups'
+WORK = DATA / 'Temp'
 ASSETS = DATA / 'Assets'
 BRIDGE = Path(os.environ['KKS_GAME']) / 'BepInEx/plugins/KKSCardManager'
 LOG_PATH = DATA / 'KKS_Az_运行日志.txt'
@@ -1423,10 +1423,13 @@ def main():
     if not args.preserve_native:
         validate_assets(list(skin_layouts.values()))
     if not os.environ.get("KKS_BACKED_UP"):
-        backup = WORK / f'studio前场景_{datetime.now():%Y%m%d_%H%M%S_%f}.png'
+        import library as records
+        hist_id, backup = records.reserve_history('.png')
         rpc_logged('studio_save_scene', {
             'path': str(backup), 'updateSavePath': False,
         })
+        if backup.is_file() and backup.stat().st_size >= 32:
+            records.add_history_record(hist_id, 'scene', backup, 'Az 切换前场景', 'legacy')
         log(f'Az 切换前场景已备份：{backup}')
     if not any(layout.get('uses_ax_parts') for layout in skin_layouts.values()):
         log('本次目标没有使用女性 AX UV 布局的身体/面部，跳过 AX 细节贴图。')
