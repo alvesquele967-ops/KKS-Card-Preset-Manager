@@ -59,6 +59,10 @@ $RECYCLE.BIN/
 !docs/ui-import.png
 !docs/ui-resources.png
 !docs/ui-history.png
+!docs/ui-card-search.png
+!docs/ui-mod-search.png
+!docs/ui-mod-manager.png
+!docs/ui-diagnostics.png
 *.jpg
 *.jpeg
 *.webp

@@ -12,8 +12,9 @@ BASE=Path(__file__).resolve().parent
 DESKTOP=BASE/'dist/Manager'
 ENGINE=DESKTOP/'PresetEngine'
 EXE='KKS Card & Preset Manager.exe'
-DOCS=['README.md','RELEASE_NOTES.md','LICENSE','docs/TESTS.md',
-      'docs/ui-import.png','docs/ui-library.png','docs/ui-resources.png','docs/ui-history.png']
+DOCS=['README.md','README.en.md','README.ja.md','RELEASE_NOTES.md','LICENSE','docs/TESTS.md',
+      'docs/ui-import.png','docs/ui-library.png','docs/ui-resources.png','docs/ui-history.png',
+      'docs/ui-card-search.png','docs/ui-mod-search.png','docs/ui-mod-manager.png','docs/ui-diagnostics.png']
 BAD=re.compile(rb'(?i)[a-z]:[\\/]+(?:users|box|codex|desktop|downloads)[\\/]|gh[pousr]_[a-zA-Z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY')
 VERSION='2.0.3'
 
