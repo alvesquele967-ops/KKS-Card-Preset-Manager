@@ -1,192 +1,129 @@
-# Koikatsu Card & Mod Manager / 幽夜角色卡与 Mod 管理器
+# KKS Card & Preset Manager
 
-[![Build and test](https://github.com/alvesquele967-ops/koikatsu-card-importer/actions/workflows/build.yml/badge.svg)](https://github.com/alvesquele967-ops/koikatsu-card-importer/actions/workflows/build.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-8e6cff.svg)](LICENSE)
+[下载 Windows x64 发布包](https://github.com/alvesquele967-ops/koikatsu-card-importer/releases/latest) · [实测记录](docs/TESTS.md) · [版本说明](RELEASE_NOTES.md) · [MIT](LICENSE)
 
-> A safe Windows importer, search index, dependency viewer, and mod profile manager for Koikatsu Sunshine character cards, scene cards, and Sideloader mods.
+在 Windows 上管理《恋活 Sunshine》的角色卡、场景卡、Mod 和 Studio 材质预设。支持在 Studio 中调好角色后读取当前身体、面部材质，选择需要迁移的参数，保存为个人预设并套用到其他角色。卡片与 Mod 工具可以独立使用。
 
-一个面向《恋活2 / Koikatsu Sunshine》的 Windows 图形化管理工具。它可以递归扫描下载目录，自动区分角色卡、场景卡、Zipmod、已解包 Mod、独立贴图和压缩备份，并按照游戏所需路径安全导入；也可以建立本地索引、查看卡片依赖和切换 Mod。
+![预设库、可编辑参数与实时数值预览](docs/ui-library.png)
 
-软件不依赖来源文件夹具有固定结构。即使角色卡和 Mod 分散在多层 `female`、`mods` 或任意名称的目录中，也会根据文件内容和类型识别，而不是照搬某一种目录模板。
+## 一、首次安装
 
-## 主要功能
+1. 使用 Windows 10/11 x64、.NET Framework 4.8。到 Releases 下载文件名以 `win-x64.zip` 结尾的程序包。GitHub 的 Source code 和 Actions 中的 CI 文件不含完整的 Studio 插件。
+2. 完整解压到有写权限的普通目录。保留 `PresetEngine` 及其 `_internal` 子目录。发布版已经附带引擎运行环境，无需单独安装 Python。勿在压缩软件中直接运行。
+3. 双击 `KKS Card & Preset Manager.exe`。在「卡片与 Mod」选择包含 `CharaStudio.exe` 的游戏根目录。退出时会保存。仅需卡片与 Mod 管理可直接跳到第三节。
+4. 关闭 Studio，按下表确认依赖。若整合包已有相同插件，先核对版本和位置，勿重复安装。把发行包的 **StudioPlugin/KKSCardManager** 整个文件夹复制到游戏的 **BepInEx/plugins/** 下。
+5. 启动 CharaStudio，等待进入场景，添加一名角色。切到管理器的「预设库」并点击「刷新角色」。角色列表通过本机接口获取。能看到角色只说明 KKMCP 在线，读取快照还需要本项目的桥接插件。
+6. 初次使用建议选择一张测试卡和空场景。先保存重要场景。角色、场景、Mod 及预设来自用户自己的安装，不随程序提供。
 
-- 递归读取来源文件夹中的所有子目录。
-- 通过 PNG 内部数据签名区分真正的角色卡和普通贴图。
-- 支持 KK 与 KKS 角色卡标记识别。
-- 自动识别并安装 `.zipmod`，也能识别根目录结构正确的 `.zip` Mod 包。
-- 自动识别直属包含 `manifest.xml` 与 `abdata` 的已解包 Mod，并封装成结构正确的 `.zipmod`。
-- 新导入 Mod 默认进入游戏根目录的 `Mod仓库`，不会被 Sideloader 扫描；需要时再启用。
-- 使用配置档按整个分类启用/停用 Mod，切换时仅在同一磁盘移动目录，不删除文件。
-- 切换前自动保存“上次切换前”，并检查所选 Zipmod 的 GUID 重复和损坏清单。
-- 内置角色卡搜索，支持按名称、分类、相对路径、KK/KKS 格式和修改日期筛选。
-- 搜索结果显示角色卡预览，双击即可在资源管理器中定位原文件。
-- 自动识别并导入 KKS 场景卡到 `UserData\Studio\scene`，同样支持保留层级或汇总。
-- 右键角色卡或场景卡可解析 UAR `ModID`，列出所需 Zipmod、启用状态与本地缺失 GUID。
-- Zipmod 索引支持按名称、文件夹、路径、GUID、作者、版本与启用状态搜索。
-- 可单独启用/停用 Zipmod，使用 KKManager 兼容的 `.zipmod` / `.zi_mod` 扩展名切换。
-- 将眼睛、脸部、身体和其他 PNG 贴图分别归档。
-- 用户可以为每次导入创建新的总分类。
-- 角色卡、场景卡和 Mod 可分别选择“保留原文件夹层级”或“汇总平铺”。
-- 同名角色卡自动添加 `(2)`、`(3)` 等编号，绝不覆盖。
-- 保留层级时会剥离多余的 `female` / `mods` 包装目录。
-- 同名总分类已经存在时，自动创建新的编号分类。
-- 先复制到临时区，全部成功后才提交到正式目录；失败或取消会清理临时文件。
-- 每次导入生成可追溯的 `导入记录.txt`。
+### Studio 插件清单
 
-## 文件如何分类
+|来源与作者|游戏目录内的位置及检查方法|
+|---|---|
+|[BepInEx 5](https://github.com/BepInEx/BepInEx/releases) · BepInEx 团队|使用与 KKS 兼容的 x64 Unity Mono 版，按项目说明安装至游戏根目录。确认有 `BepInEx/core/BepInEx.dll`。|
+|[IllusionModdingAPI](https://github.com/IllusionMods/IllusionModdingAPI/releases) · IllusionMods|KKS 版 `BepInEx/plugins/KKSAPI.dll`。|
+|[BepisPlugins](https://github.com/IllusionMods/BepisPlugins/releases) · IllusionMods|`BepInEx/plugins/KKS_BepisPlugins/KKS_ExtensibleSaveFormat.dll`。使用 Zipmod 时也需 Sideloader。|
+|[Material Editor](https://github.com/IllusionMods/KK_Plugins/releases) · DeathWeasel / IllusionMods|`BepInEx/plugins/KKS_Plugins/KKS_MaterialEditor.dll`，请安装完整 KKS 版及其依赖。|
+|[KKS_KKMCP](https://blog.maguro-alternative.com/files/KKS_KKMCP/) · maguro alternative|`BepInEx/plugins/KKS_KKMCP.dll`。实测文件 SHA-256 为 `c5075058fa9ad6d6357a8024cb7fc83433c5eb6f4beb70ee860320953a09e1c1`。|
+|[KKMCP 指定 Json.NET](https://blog.maguro-alternative.com/files/KK_KKMCP/Newtonsoft.Json/) · James Newton-King|`BepInEx/plugins/Newtonsoft.Json.dll`。按 KKMCP 作者要求使用对应版本。若整合包已有该依赖且接口正常，不要盲目覆盖。|
+|本项目的 StudioPlugin|`BepInEx/plugins/KKSCardManager/KKS_CardManager.dll`。保持目录名。插件首次启动创建 `Requests`。发丝、灯光、快照和材质记录均由这一份插件提供。|
+|[Illusion SkinEffects](https://github.com/ManlyMarco/Illusion_SkinEffects) · ManlyMarco|可选。KKS 版本随插件包解压到 `BepInEx/plugins/`。启用效果等级的快照需要 `KKS_SkinEffects.dll`。|
 
-| 文件类型 | 识别方式 | 导入位置 |
-| --- | --- | --- |
-| 角色卡 PNG | PNG `IEND` 后存在 `KoiKatuChara` 或 `KoiKatuCharaSun` 数据 | `UserData\chara\female\<新分类>\` |
-| KKS 场景卡 PNG | PNG 后存在 KKS Studio 场景版本头 | `UserData\Studio\scene\<新分类>\` |
-| Zipmod | `.zipmod`，或根目录直属包含 `manifest.xml` 与 `abdata` 的 `.zip` | 默认 `Mod仓库\<新分类>\`，启用后为 `mods\<新分类>\` |
-| 已解包 Mod | 同一目录直属包含 `manifest.xml` 与 `abdata` | 自动封装后默认放入 `Mod仓库\<新分类>\` |
-| 眼睛贴图 | 普通 PNG，名称包含 `eye`、`iris`、`瞳`、`眼` 等 | `UserData\CardImportAssets\<新分类>\<原目录>\眼睛贴图\` |
-| 脸部贴图 | 普通 PNG，名称包含 `face`、`mouth`、`brow`、`脸` 等 | `UserData\CardImportAssets\<新分类>\<原目录>\脸部贴图\` |
-| 身体贴图 | 普通 PNG，名称包含 `body`、`skin`、`身体` 等 | `UserData\CardImportAssets\<新分类>\<原目录>\身体贴图\` |
-| 其他贴图 | 其他有效的普通 PNG | `UserData\CardImportAssets\<新分类>\<原目录>\其他贴图\` |
-| 7z / RAR / ZIP | 可选的原始下载包归档 | `UserData\CardImportAssets\<新分类>\<原目录>\原始压缩包\` |
+KKMCP 配置在 `BepInEx/config/KKMCP.cfg`。保持 Server 的 BindAddress 为 `127.0.0.1`、Port 为 `8765`、Enable 为 `true`。本程序只连接 `http://127.0.0.1:8765/mcp`，不需要云端账户。一次只开一个 Studio。不要向外网开放该端口。
 
-“同时归档 7z/rar/zip”只用于保存原始下载包，游戏不会读取这些文件，并且会额外占用磁盘空间。一般保持不勾选即可。`.zipmod` 不受该选项影响，始终会正常导入。
+## 二、为内置预设准备资源
 
-## 使用方法
+**仓库和发行包只含当前 5 套配置、基础参数与本地计算代码。** 贴图、角色卡、场景、Zipmod、第三方游戏插件均需自行取得。请遵守作者的授权、署名和访问限制，不要转发原包、提取图、衍生图或含这些内容的场景。
 
-### 导入角色卡、场景卡和 Mod
+![新安装时的依赖检查与文件位置](docs/ui-resources.png)
 
-1. 启动 `幽夜角色卡与Mod管理器_v1.8.exe`。
-2. 选择保存下载角色文件的来源文件夹。
-3. 选择《恋活2》的游戏根目录。
-4. 输入一个新的分类名称，例如“原神角色”或“2026-09 导入”。
-5. 点击“扫描来源”。
-6. 分别选择角色卡、场景卡和 Mod 是保留原目录还是汇总；通常卡片汇总、Mod 保留层级。
-7. 保持“新 Mod 默认停用”，检查识别数量；不想导入的分组可取消勾选。
-8. 点击“查看导入明细”确认目标位置，再点击“开始安全导入”。
+### 推荐安装流程
 
-新导入的 Mod 默认放在游戏根目录的 `Mod仓库`，因此不会立刻增加 Sideloader 的启动扫描量。要使用它们时，再按下文启用分类或单个包。
+1. 从 [Acezen 的 Az Shader Standard 发布页](https://www.patreon.com/AcezenMod/posts/mod-az-shader-v5-102947265) 取得 **KKS** 版，放到游戏 `mods/[Acezen][KKS] Az.Shader.Standard v5.6.0.zipmod`。检测会搜索子目录，核对清单 GUID `Az.Shader.Standard` 和 5.x 版本。实测 5.6.0。请保留原文件名。重启 Studio 后在 Material Editor 查找 `Az/StandardSkin`。[Shader 属性文档](https://github.com/acezen3d/AzShadersDocument/tree/main/az_standard)
+2. 从 [AX_MMD 的 Demo Az Standard shader pack 原帖](https://axmmd.fanbox.cc/posts/12084381) 按作者条件取得原包。保留 ZIP 或包内的 `_presets/Az demo preset.bin`。脸部主法线素材署名未满赤澄，脸部第二层法线署名 UTerli，身体和脸部遮蔽贴图署名 Acezen。其余素材按 AX_MMD 原包说明署名。
+3. 在 [ManlyMarco 的 Illusion_SkinEffects 源码仓库](https://github.com/ManlyMarco/Illusion_SkinEffects) 选择 Code → Download ZIP，或使用源码 `Core_SkinEffects/Resources/` 内的 `BlushBody_03.png` 和 `BlushFace_03.png`。这里按项目署名，两张图的独立原画作者未确认。
+4. 在「资源与绑定 → 选择原包」依次或同时选取上述 AX 和 SkinEffects 文件。程序只识别当前版本匹配的 PNG 数据，核对摘要后放入 **程序目录/Data/Assets/**。不会运行原包内的程序、安装其他文件或替换已有资源。新版原包若摘要改变，请核对作者说明与版本，勿把不同图片强行改名。
+5. 点击「生成衍生图」，等待本地计算，点击「重新检测」。全部资源就绪后再应用。已有旧管理器的用户也可以将原 `assets` 中下表列出的文件按相同层级复制到 `Data/Assets`。已有文件优先保留。
 
-### 搜索卡片并查看所需 Mod
+### 资源与路径对照
 
-主界面左下角的“搜索卡片”会递归索引角色卡与场景卡。可选择完全查找（全部字段）、仅名称、仅文件夹/分类、仅完整路径或仅格式/日期。输入多个以空格分隔的关键词时，每个关键词都必须匹配。首次索引会验证 PNG 内部签名并建立本地缓存，后续打开只核对路径、大小和修改时间；“重新索引”会强制刷新。索引或依赖解析过程中可随时关闭窗口，后台任务会协作取消且不会保存未完成缓存。
+表中的文件名均相对于 `Data/Assets/`。检查表中 `Assets/` 对应此处，`Game/` 对应所选游戏根目录，`Local/` 对应当前电脑的外部路径映射。
 
-在卡片结果上右键选择“查看所需 Zipmod”，工具会读取 Sideloader Universal Auto Resolver 写入的 `ModID`，并与 `mods` 和 `Mod仓库` 内的 manifest GUID 对应。旧卡、硬 Mod 或没有写入 UAR 数据的资源无法仅凭卡片文件准确判断，窗口会明确提示这一限制。
+|内容|准确文件名|
+|---|---|
+|AX 原包内置 bin 的身体槽位|`body_normalmap_preset.png`、`body_normalmapdetail_preset.png`、`body_detailmask_preset.png`、`body_occlusionmap_preset.png`、`body_drawnmap_preset.png`|
+|AX 原包内置 bin 的面部槽位|`face_normalmap_preset.png`、`face_normalmapdetail_preset.png`、`face_normalmapdetail2_ax.png`、`face_detailmask_preset.png`、`face_occlusionmap_preset.png`|
+|SkinEffects 两张源图|`body_blush_03_skineffects.png`、`face_blush_03_skineffects.png`|
+|本地生成的胶片光泽与细纹|`body_microgloss_ax.png`、`face_microgloss_ax.png`、`body_microgloss_wet.png`、`face_microgloss_wet.png`、`skin_grain_ag.png`|
+|本地生成的流光贴图|子目录 `reflective_doll_wet_sheen_20261213/` 中的 `body_tint_neck.png`、`body_smoothness_neck.png`、`face_tint.png`、`face_smoothness_neck.png`|
 
-### 搜索并单独开关 Zipmod
+「低改」和「反光娃娃」使用 Az 基础流程、身体和脸部法线、遮罩与 AX 微光泽。「皮纹新版」另用湿润微光泽、红晕和第二层细纹。「流光」与「HDR 柔亮」另用分区色调、光泽、皮纹及发丝设置。所有配置共用一套本地原图准备流程。低改显示 0 项代表无额外覆盖行，应用仍会运行基础材质流程。HDR 名称表示调参目标，程序不会开关显示器 HDR 或改写 ReShade。
 
-“搜索/开关 Mod”提供全部字段、名称、文件夹/分类、完整路径和 GUID/作者/版本搜索范围，以及启用、停用、清单损坏状态筛选。在 `mods` 中双击包会用标准 `.zipmod ↔ .zi_mod` 或 `.zip ↔ .zi_` 改名，不会修改压缩包内容。仓库中的包需要启用所属分类，因为拆开仓库分类会破坏配置档的一致性。
+## 三、卡片与 Mod
 
-所有开关操作都只影响下一次启动：KKS 和 Studio 无法在选择角色或场景时才临时加载 Zipmod。切换后请完全退出并重新启动游戏或 Studio。
+![导入页面](docs/ui-import.png)
 
-### 示例
+1. 选择来源文件夹、游戏根目录和新的分类名。点击「扫描来源」。递归扫描会检查 PNG 附加数据、Zipmod 和解包 Mod 目录结构。7z、RAR 和普通 ZIP 的归档选项只复制压缩包。
+2. 角色卡、场景卡、Mod 可分别保留层级。取消勾选可排除分组。先看「查看导入明细」，确认后点击「开始安全导入」。文件先复制到临时区，冲突名称递增编号，结束后检查导入记录。
+3. 角色卡默认进入 `UserData/chara/female/<分类>`，场景卡进入 `UserData/Studio/scene/<分类>`。独立贴图及归档进入 `UserData/CardImportAssets/<分类>/`。包含直属 manifest.xml 和 abdata 的散装 Mod 可自动封装。
+4. 新 Mod 默认存入 `Mod仓库/<分类>/`，在「管理 Mod 配置档」切换分类后移至 `mods/<分类>/`。配置档存于游戏 `Mod仓库/.profiles/`，切换前检查 GUID 冲突并保留上次状态。建议先关闭游戏再操作。
+5. 「搜索卡片」支持名称、目录、格式、日期和多关键词。右键查看所需 Zipmod，依据 UAR 的 ModID 和本地清单判断。旧卡、硬 Mod 和未写入 UAR 的依赖可能无法识别。「搜索/开关 Mod」可查 GUID、作者、版本和状态。单包开关使用 `.zipmod` 与 `.zi_mod` 等扩展名切换，重启游戏后生效。
 
-例如来源目录：
+## 四、制作与应用自定义预设
 
-```text
-预备队\
-└─ oddete\
-   ├─ KK_398038.png
-   ├─ 2\
-   │  ├─ 奥黛塔 By_Makise.png
-   │  └─ [Makise]Odette.zipmod
-   └─ 2026.07Odette\
-      ├─ female\Odette.png
-      ├─ mods\[Lor]Yuanshen_Odette.zipmod
-      ├─ l.png
-      └─ r.png
-```
+### 从 Studio 读取
 
-分类名称填写“奥黛塔合集”后，角色卡会平铺为：
+1. 在 Studio 中先确定服装和造型，使用 Material Editor 调整身体、脸部的着色器、颜色、贴图和 UV。等待材质更新完成，避免在加载过程中读取。
+2. 点击「刷新角色」，按编号只勾选一个来源，点击「读取为新预设」。程序按当前 Shader 枚举属性，同时记录皮肤光泽、湿润度、可用的 SkinEffects 等级、着色器与材质名、关键词和渲染队列。
+3. 为预设命名和分类。左侧可按名称、备注和参数搜索。中间筛选框按行查找。「常用参数」切换快捷筛选。表格勾选决定写入范围。默认保留目标卡的底图、妆容等敏感槽位，仍会保存读取到的数据。空贴图、读取异常与 info 行请保持关闭。
+4. 右侧默认显示关键参数的数值预览，选中贴图行查看图片。可以给个人预设选一张 PNG 作为预览。安装了支持 `KKReshade_Screenshot_SHM` 的 KKReshade.addon 后，「ReShade 截图」把当前帧保存到 `Data/Shots`，不捕获桌面。没有该插件可直接选已有 PNG。
+5. 点击「保存预设」。在 Studio 加载另一名角色，重新刷新角色并勾选目标，可多选。先核对「资源与绑定」，再点击「备份场景并应用」。检查反馈和 `Data/LastApply.txt`。实时快照会回读启用项，数值误差阈值 0.00001，贴图按输出 PNG 摘要比较。
+6. 快照要求材质名与 Shader 匹配。需要套用 Az 快照时，先单独用兼容的 Az 基础配置转换目标再刷新。角色肤色、原贴图、灯光或模型不同仍会影响观感。确认满意后自行另存 Studio 场景。备份不会改变 Studio 原保存目标。
 
-```text
-UserData\chara\female\奥黛塔合集\
-├─ KK_398038.png
-├─ 奥黛塔 By_Makise.png
-└─ Odette.png
-```
+### 从内置预设编辑
 
-两个 Mod 默认进入 `Mod仓库\奥黛塔合集\`。勾选“Mod 保留原文件夹”时保留有效子层级；取消后汇总到分类根部。
+内置配置只读，先「复制」再修改。「新建」创建 Az 基础配置。Az 模式可选自动兼容、完整 AX 或保留原图。自动模式对专用材质尽量保留原法线。取消「转换为 Az」时使用原生兼容逻辑，已是 Az 的部位仍按 Az 流程处理。发丝增强可以在副本上开关。「还原发丝」依赖当前 Studio 会话中记录的原始值。角色灯光会改变场景主光并创建或复用补光，按需开启。
 
-## Mod 配置档
+双击单元格或按 F2 编辑。「添加参数」创建一行，填写区域、类型、属性名、值和备注。「移除行」只移除该参数。相同区域及类型的参数名应唯一。数值使用小数点，数组使用英文逗号。
 
-Sideloader 会在启动时递归扫描 `mods`，无法在选择角色卡的一刻才热加载依赖。工具采用可恢复的分类仓库：启用分类位于 `mods`，停用分类位于 `Mod仓库`。配置档管理会自动纳入这两个位置下的所有顶层文件夹，包括原有 Modpack 目录，并记录哪些分类需要启用。直接散落在 `mods` 根部的包可使用“搜索/开关 Mod”单独管理。
+|区域|类型|填写示例|
+|---|---|---|
+|`Az/body`、`Az/face` 或 `Native/body`、`Native/face`|`floats`、`colors`、`textures`、`transforms`|`Glossiness` 填 `0.42`，颜色填 `[0.1,0.07,0.07,1]`，UV 填 `{"scale":[24,24],"offset":[0,0]}`。贴图行点「选择文件」。|
+|快照的 `body`、`face` 等原有区域|`floats`、`colors`、`vectors`、`textures`、`scale`、`offset`、`queue`|沿用该 Shader 的属性名，UV 两项分行填写，例如 `12,13`。Vector 支持实时写入，ME 不保证场景持久化。|
+|`Studio`|`skin`|`skinGloss` 和 `wetRate` 范围为 0 到 1。|
+|`SkinEffects`|`level`|使用读取得到的效果名和插件支持的整数等级，程序接受 0 到 3。|
+|任意区域|`memo`|只保存说明。未知类型可以取消勾选后存档，不能自动成为插件指令。|
 
-建议切换 Mod 前关闭 KKS 与 CharaStudio。若工具检测到相关进程，只会显示警告，你确认后仍可继续，以免 Windows 残留的幽灵进程误报造成永久阻塞。应用时若中途失败，工具会把本次已经移动的分类按相反顺序恢复。每次成功切换后重新启动游戏即可。
+### 绑定、移动和版本管理
 
-操作步骤：打开“管理 Mod 配置档” → 勾选本次需要的分类 → 可选保存为配置档 → 点击应用。列表会同时管理 `mods` 与 `Mod仓库` 下所有顶层文件夹，不仅限于由本工具导入的分类。
+- 在个人预设中点「绑定角色卡」「ZIPMOD」「其他依赖」选择文件。在「资源与绑定」选中角色卡行，点「载入角色卡」并选择性别。加载前自动备份。应用预设时只写入明确勾选的 Studio 对象，不会改写卡片文件。
+- 选择一个已安装的 ZIPMOD，程序读取根目录 manifest.xml 的 GUID、版本并核对启用位置。未启用、缺失、清单异常、版本改变和卡片内容改变会提示。移动后在资源页选中该条，点击「修复路径」，选新文件并保存。公共基础依赖按指定位置安装。
+- 「导出」只写一份 JSON。备注、名称和依赖文件名也会随之导出，分享前请自行检查。跨机时把 JSON 和自己有权复制的 `Data/Assets` 保持相同层级，重新选择目标机器游戏目录，安装缺失依赖，再导入 JSON。外部文件绝对路径只存本机 `Data/paths.json`，迁移到其他电脑时重新绑定。
+- 旧版单预设或版本 1 的整库 JSON 可直接「导入」，生成新的 schema 2 用户条目。旧路径中 assets 之后的层级会被保留；没有对应资源的路径需修复。重复导入会另建副本。旧导入器设置可通过顶栏「迁入旧设置」选择旧 settings.ini。
+- 程序目录的 `Data/Presets` 保存个人预设，`Data/History` 保存编辑前版本及已删除配置，可重新导入恢复。升级时先备份 Data，再完整解压新版到新目录并迁入 Data。不要把新旧引擎混用，不要将用户数据放入 PresetEngine。公开发行包不含 Data。
 
-## 游戏与插件要求
+## 五、排障与边界
 
-- Windows 10 或 Windows 11。
-- 《恋活2 / Koikatsu Sunshine》游戏目录。
-- 加载 `.zipmod` 需要游戏已安装 Sideloader；BetterRepack 和常见 HF Patch 环境通常已经包含。
-- 在游戏浏览器中使用角色卡分类子目录需要 BrowserFolders。程序会检测这两个插件并给出提示，但不会自动安装插件。
+- **无法连接**。确认 Studio 已完成加载，检查游戏 `BepInEx/LogOutput.log` 中 KKMCP 和本项目插件的启动行。目录存在只证明安装文件存在，不能证明版本、端口或进程可用。
+- **贴图缺失或材质不匹配**。核对资源页及作者原包版本。自定义头模、独立颈部、同名材质或特殊 UV 可能只支持部分参数。先查看 `Data/KKS_Az_运行日志.txt`、`LastRun.log` 和应用结果。不支持的 Shader、空槽和插件扩展不能一概保证还原。
+- **场景效果改变**。快照只覆盖身体与脸部 Renderer 的可枚举属性和已适配的控制器。Shader 关键词作为信息保存。抓取的是 GPU 当前二维图像的 PNG 表示，不包含动画、原压缩编码、Cubemap、材质全部关键字行为或任意第三方插件私有状态。高精度、动态贴图和超过 16777216 像素的纹理需单独检查。换装后材质可能重建。已标记的快照法线重载时依赖本项目桥接插件。
+- **应用中断**。停止切换场景，使用 Studio 加载 `Data/Backups` 中对应时间的 PNG。多人批量中已执行的写入不会自动回滚。不要在读取或应用时切场景或更改服装。
+- **空间不足**。备份场景、预览和贴图只保存在本机。游戏插件的 `KKSCardManager/Requests/Assets` 是中转缓存，退出 Studio 和管理器后可清理。不要误删个人库中的 Captured、Custom 或其他有效素材。
+- **小窗口**。窗口不足以显示完整表格时使用滚动条，可拖动列边界。程序按系统 DPI 缩放。切换系统缩放后请重启。
 
-独立眼睛、脸部和身体贴图只是素材文件，放入素材库后不会被游戏自动应用。请在角色编辑器相应的 Overlay 或贴图功能中手动选择。
+## 六、从源码构建
 
-## 安全设计
-
-- 不覆盖现有分类或角色卡。
-- 同名分类和同名角色卡均自动编号。
-- 导入前检查目标是否仍然可用。
-- 检查目标磁盘剩余空间。
-- 所有文件先进入游戏根目录下唯一命名的临时区。
-- 完整复制后才把分类目录移动到正式位置。
-- 取消或异常时只清理本次创建的临时目录。
-- 不修改角色卡内部数据，不解压或重打包已有 `zipmod`；仅将识别出的散装 Mod 目录新建为 `.zipmod`。
-
-## 从源码构建
-
-项目使用 Windows 自带的 .NET Framework C# 编译器构建，无需安装完整 Visual Studio。
+使用 Windows x64、.NET Framework 4.8、PowerShell 7 和 Python 3.10 x64。创建独立 Python 环境，并将环境中的 python 用于以下命令。桥接 DLL 需要本机正版游戏与上表插件作为编译引用，不能提交这些引用或打包游戏目录。
 
 ```powershell
-.\build.ps1
+python -m pip install -r requirements.txt
+./build.ps1
+./build-engine.ps1
+./bridge/build.ps1 -GameRoot $env:KKS_GAME
+./tests/run-tests.ps1
+python tests/test_presets.py
+python package.py
 ```
 
-生成文件位于：
+`KKS_GAME` 设为本机游戏根目录。桥接构建脚本默认采用上表的标准插件子目录。桌面输出在 `dist/Manager`。打包器按清单加入桌面程序、引擎、自编桥接 DLL、说明和运行库许可，检查 Git 跟踪文件并复查 ZIP。CI 不持有游戏程序集，只验证桌面端、引擎和离线测试。发布前请执行 [真实 Studio 回归流程](docs/TESTS.md)。
 
-```text
-dist\幽夜角色卡与Mod管理器_v1.8.exe
-```
-
-运行核心测试：
-
-```powershell
-.\tests\run-tests.ps1
-```
-
-如需额外验证自己电脑上的真实样例目录，可传入可选路径：
-
-```powershell
-.\tests\run-tests.ps1 -SamplePath "D:\Downloads\角色卡合集"
-```
-
-测试包含：
-
-- 对真实样例目录的递归识别和目标路径规划。
-- 任意层级中的角色卡和 Mod 识别。
-- `manifest.xml + abdata` 已解包 Mod 的自动封装与包内根结构验证。
-- 角色卡平铺及同名自动编号。
-- 角色卡与 Mod 的保留层级 / 汇总模式。
-- Mod 仓库、配置档切换、切换前快照与失败回滚。
-- Zipmod GUID 冲突检查。
-- 真实角色卡签名索引、组合关键词搜索与图片预览。
-- KKS 场景卡识别、导入与缓存索引。
-- UAR ModID 依赖解析、Zipmod 清单检索和兼容 KKManager 的单包开关。
-- 贴图独立归档。
-- 事务式复制和导入记录生成。
-- 同名总分类自动避让。
-
-## 项目结构
-
-```text
-src\                    程序源码
-tests\CoreTests.cs      核心测试
-tests\run-tests.ps1     测试构建与运行脚本
-build.ps1               EXE 构建脚本
-app.manifest            Windows 应用清单
-dist\                   本机构建产物，不提交到源码仓库
-```
-
-## License
-
-本项目使用 [MIT License](LICENSE)。游戏、角色卡、Mod、第三方插件及其相关商标不属于本项目，也不随本仓库分发。
+项目源码采用 MIT 许可。游戏、引用的资源和运行库分别适用其权利人条款。
