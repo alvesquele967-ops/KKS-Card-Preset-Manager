@@ -111,7 +111,9 @@ def persist_and_verify(item,oid):
         for r in item['rows']:
             area,kind,key=token(r)
             code={'floats':'F','colors':'C','scale':'S','offset':'O'}.get(kind)
-            if area==part and r['on'] and code:
+            # The compatibility recorder strips leading underscores. Leave
+            # double-underscore properties to the exact-name live bridge.
+            if area==part and r['on'] and code and not key.startswith('_'):
                 records.append('\t'.join([code,name,key]))
         if records and 'skin' in shader.lower():
             commands.append('\t'.join(['M',name,owners[0],shader]))
