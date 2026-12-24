@@ -48,15 +48,18 @@ class UiSmoke
                 Shot(f,"ui-resources");
                 Field<Button>(p,"parameters").PerformClick();
                 var l=Field<ListBox>(p,"list");
-                if(l.Items.Count!=5)throw new Exception("catalog");
-                Field<TextBox>(p,"search").Text="HDR柔亮";
+                if(l.Items.Count!=1)throw new Exception("catalog");
+                if(l.Items[0].ToString()!="柔光瓷肌" || !Field<Label>(p,"kindLabel").Text.Contains("预设作者：Ch1Ku"))
+                    throw new Exception("missing preset credit");
+                Field<TextBox>(p,"search").Text="Ch1Ku";
                 if(l.Items.Count!=1)throw new Exception("filter");
                 f.ClientSize=new Size(930,620);await Task.Delay(250);
                 Shot(f,"small");
                 f.ClientSize=new Size(1360,850);
                 typeof(PresetPanel).GetMethod("Duplicate",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(p,null);
                 await Wait(p);
-                if(l.Items.Count!=6)throw new Exception("duplicate");
+                if(l.Items.Count!=2)throw new Exception("duplicate");
+                if(!Field<Label>(p,"kindLabel").Text.Contains("原预设作者：Ch1Ku"))throw new Exception("copy credit");
                 var grid=Field<DataGridView>(p,"grid");
                 grid.Rows[0].Cells[5].Value="QA";
                 Field<Button>(p,"save").PerformClick(); await Wait(p);

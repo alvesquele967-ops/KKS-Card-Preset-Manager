@@ -1,6 +1,7 @@
 """Build the public Windows ZIP from an explicit set of inputs."""
 from pathlib import Path
 import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -14,7 +15,7 @@ EXE='KKS Card & Preset Manager.exe'
 DOCS=['README.md','RELEASE_NOTES.md','LICENSE','docs/TESTS.md',
       'docs/ui-import.png','docs/ui-library.png','docs/ui-resources.png']
 BAD=re.compile(rb'(?i)[a-z]:[\\/]+(?:users|box|codex|desktop|downloads)[\\/]|gh[pousr]_[a-zA-Z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY')
-VERSION='2.0.0'
+VERSION='2.0.1'
 
 
 def inspect(path):
@@ -31,6 +32,9 @@ def audit_sources():
             if p.suffix not in ('.cs','.py','.ps1','.md') and name!='requirements.txt':
                 raise ValueError('Unexpected tracked file '+name)
         inspect(p)
+    presets=json.loads((BASE/'engine/builtin.json').read_text(encoding='utf-8'))['presets']
+    if len(presets)!=1 or next(iter(presets.values())).get('author')!='Ch1Ku':
+        raise ValueError('Expected a single signed built-in preset by Ch1Ku')
     print('Source audit OK',len(files)-1)
 
 

@@ -54,7 +54,7 @@ namespace KksCardManager
             loading=true;search.Clear();group.Items.Clear();group.Items.Add("所有分类");
             foreach(string g in entries.Select(x=>((Map)x["item"]).Str("category")).Distinct()) group.Items.Add(g);
             group.SelectedIndex=0;loading=false;dirty=false;
-            FilterList(id.Length==0?"builtin:reflective_doll_wet_sheen_20261213":id);
+            FilterList(id);
             Message(result.Length>0?result:all.Str("message").Length>0?all.Str("message"):"已加载 "+entries.Count+" 套预设。内置预设可复制后编辑。");
         }
         void FilterList(string id)
@@ -84,6 +84,10 @@ namespace KksCardManager
             remove.Enabled=save.Enabled=!Locked;hair.Enabled=az && !Locked;
             hair.Checked=model.Str("hair_gloss")=="True";force.Enabled=lights.Enabled=normal.Enabled=az;
             kindLabel.Text=(Locked?"内置   /   只读":"自定义")+"     ·     "+(az?"Az 材质":"Studio 快照");
+            if(model.Str("author").Length>0)
+                kindLabel.Text+="     ·     预设作者："+model.Str("author");
+            else if(model.Str("sourceAuthor").Length>0)
+                kindLabel.Text+="     ·     原预设作者："+model.Str("sourceAuthor");
             grid.Rows.Clear();filter.Clear();
             foreach(var r in model.Rows("rows"))Insert(r);
             loading=false;dirty=false;
@@ -153,7 +157,13 @@ namespace KksCardManager
         void Duplicate()
         {
             if(model==null)return;
-            var item=Snapshot();item["name"]=title.Text+" · 副本";Persist(item,true);
+            var item=Snapshot();
+            item["name"]=title.Text+" · 副本";
+            if(item.Str("author").Length>0) {
+                item["sourceAuthor"]=item["author"];
+                item.Remove("author");
+            }
+            Persist(item,true);
         }
         async void Delete()
         {

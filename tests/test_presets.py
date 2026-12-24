@@ -34,14 +34,16 @@ class LibraryTests(unittest.TestCase):
 
     def test_roundtrip(self):
         entries=self.run_op('catalog')['entries']
-        self.assertEqual(len(entries),5)
-        item=entries[2]['item']
-        self.run_op('save',True,item=item,id=entries[2]['id'])
+        self.assertEqual(len(entries),1)
+        item=entries[0]['item']
+        self.assertEqual((item['name'],item['author']),('柔光瓷肌','Ch1Ku'))
+        self.assertEqual(len(item['rows']),78)
+        self.run_op('save',True,item=item,id=entries[0]['id'])
         item.update(name='材质',category='自定义')
         new=dict(on=True,kind='floats',key='Example',part='Az/body',value='0.125',note='参数备注')
         item['rows'].append(new)
         uid=self.run_op('save',item=item)['id']
-        entry=self.run_op('catalog')['entries'][5]
+        entry=self.run_op('catalog')['entries'][1]
         self.assertEqual(uid,entry['id'])
         self.assertEqual(item,entry['item'])
         new.update(key='Exposure',value='0.2',note='edited')
@@ -49,21 +51,22 @@ class LibraryTests(unittest.TestCase):
         self.run_op('save',True,item=item,id=uid,revision=entry['revision'])
         path=self.root/'portable.json'
         self.run_op('export',item=item,path=str(path))
+        self.assertEqual(json.loads(path.read_text(encoding='utf8'))['author'],'Ch1Ku')
         self.assertNotIn(str(self.root),path.read_text(encoding='utf8'))
         self.data=self.root/'其他位置'
         self.run_op('import',path=str(path))
-        e=self.run_op('catalog')['entries'][5]
+        e=self.run_op('catalog')['entries'][1]
         self.assertEqual(e['item'],item)
         self.run_op('delete',id=e['id'],revision=e['revision'])
-        self.assertEqual(len(self.run_op('catalog')['entries']),5)
+        self.assertEqual(len(self.run_op('catalog')['entries']),1)
         self.assertTrue(list((self.data/'History').glob('*.json')))
 
     def test_migration(self):
         self.run_op('import',path=str(self.src.parent/'builtin.json'))
         items=self.run_op('catalog')['entries']
-        self.assertEqual(len(items),10)
-        self.assertEqual({e['item']['name'] for e in items[:5]},{e['item']['name'] for e in items[5:]})
-        item=items[6]['item']
+        self.assertEqual(len(items),2)
+        self.assertEqual({e['item']['name'] for e in items[:1]},{e['item']['name'] for e in items[1:]})
+        item=items[1]['item']
         item['schema']=99
         self.run_op('save',True,item=item)
         item['schema']=2

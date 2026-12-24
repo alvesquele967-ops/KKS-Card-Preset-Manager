@@ -136,7 +136,8 @@ namespace KksCardManager
             var flags=TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix;
             TextRenderer.DrawText(e.Graphics,item.Str("name"),Font,text,active?UiTheme.Accent:UiTheme.Text,flags);
             text.Y+=box.Height/2-5;
-            TextRenderer.DrawText(e.Graphics,(entry.Str("id").Contains(":")?"内置":"自定义")+"   /   "+item.Str("category")+"   /   "+item.Rows("rows").Count()+" 项",Font,text,UiTheme.Muted,flags);
+            var metadata=entry.Str("id").StartsWith("builtin:") ? "内置   /   "+item.Str("author") : "自定义   /   "+item.Str("category");
+            TextRenderer.DrawText(e.Graphics,metadata+"   /   "+item.Rows("rows").Count()+" 项",Font,text,UiTheme.Muted,flags);
         }
         void BuildEditor()
         {

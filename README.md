@@ -4,7 +4,13 @@
 
 在 Windows 上管理《恋活 Sunshine》的角色卡、场景卡、Mod 和 Studio 材质预设。支持在 Studio 中调好角色后读取当前身体、面部材质，选择需要迁移的参数，保存为个人预设并套用到其他角色。卡片与 Mod 工具可以独立使用。
 
-![预设库、可编辑参数与实时数值预览](docs/ui-library.png)
+## 内置预设「柔光瓷肌」
+
+**预设作者：Ch1Ku（本人）**
+
+这是本版本唯一公开的内置预设。我为身体和面部单独调整了暖色红晕、分区高光和细皮纹，共 78 项参数。适配 Az/StandardSkin，可按需开启角色灯光与发丝增强。贴图、着色器与插件的作者见下方[资源清单](#二为内置预设准备资源)。
+
+![柔光瓷肌预设库，预设作者 Ch1Ku，展示 78 项参数与数值预览](docs/ui-library.png)
 
 ## 一、首次安装
 
@@ -32,9 +38,9 @@ KKMCP 配置在 `BepInEx/config/KKMCP.cfg`。保持 Server 的 BindAddress 为 `
 
 ## 二、为内置预设准备资源
 
-**仓库和发行包只含当前 5 套配置、基础参数与本地计算代码。** 贴图、角色卡、场景、Zipmod、第三方游戏插件均需自行取得。请遵守作者的授权、署名和访问限制，不要转发原包、提取图、衍生图或含这些内容的场景。
+**公开版本只内置「柔光瓷肌」一套预设。** 贴图、角色卡、场景、Zipmod、第三方游戏插件均需自行取得。请遵守作者的授权、署名和访问限制，不要转发原包、提取图、衍生图或含这些内容的场景。
 
-![新安装时的依赖检查与文件位置](docs/ui-resources.png)
+![柔光瓷肌的依赖检查与文件位置，预设作者 Ch1Ku](docs/ui-resources.png)
 
 ### 推荐安装流程
 
@@ -54,9 +60,9 @@ KKMCP 配置在 `BepInEx/config/KKMCP.cfg`。保持 Server 的 BindAddress 为 `
 |AX 原包内置 bin 的面部槽位|`face_normalmap_preset.png`、`face_normalmapdetail_preset.png`、`face_normalmapdetail2_ax.png`、`face_detailmask_preset.png`、`face_occlusionmap_preset.png`|
 |SkinEffects 两张源图|`body_blush_03_skineffects.png`、`face_blush_03_skineffects.png`|
 |本地生成的胶片光泽与细纹|`body_microgloss_ax.png`、`face_microgloss_ax.png`、`body_microgloss_wet.png`、`face_microgloss_wet.png`、`skin_grain_ag.png`|
-|本地生成的流光贴图|子目录 `reflective_doll_wet_sheen_20261213/` 中的 `body_tint_neck.png`、`body_smoothness_neck.png`、`face_tint.png`、`face_smoothness_neck.png`|
+|本地生成的柔光瓷肌贴图|子目录 `reflective_doll_wet_sheen_20261213/` 中的 `body_tint_neck.png`、`body_smoothness_neck.png`、`face_tint.png`、`face_smoothness_neck.png`|
 
-「低改」和「反光娃娃」使用 Az 基础流程、身体和脸部法线、遮罩与 AX 微光泽。「皮纹新版」另用湿润微光泽、红晕和第二层细纹。「流光」与「HDR 柔亮」另用分区色调、光泽、皮纹及发丝设置。所有配置共用一套本地原图准备流程。低改显示 0 项代表无额外覆盖行，应用仍会运行基础材质流程。HDR 名称表示调参目标，程序不会开关显示器 HDR 或改写 ReShade。
+为兼容已有安装，沿用原素材子目录名。程序会读取已有文件。内置预设的 78 项参数、贴图映射和灯光设置保持不变。
 
 ## 三、卡片与 Mod
 
@@ -81,7 +87,7 @@ KKMCP 配置在 `BepInEx/config/KKMCP.cfg`。保持 Server 的 BindAddress 为 `
 
 ### 从内置预设编辑
 
-内置配置只读，先「复制」再修改。「新建」创建 Az 基础配置。Az 模式可选自动兼容、完整 AX 或保留原图。自动模式对专用材质尽量保留原法线。取消「转换为 Az」时使用原生兼容逻辑，已是 Az 的部位仍按 Az 流程处理。发丝增强可以在副本上开关。「还原发丝」依赖当前 Studio 会话中记录的原始值。角色灯光会改变场景主光并创建或复用补光，按需开启。
+内置配置只读，先「复制」再修改。原版 JSON 使用 author 字段标注 Ch1Ku，副本使用 sourceAuthor 字段保留原预设作者。新建和 Studio 读取的个人预设不会自动使用这份署名。「新建」创建 Az 基础配置。Az 模式可选自动兼容、完整 AX 或保留原图。自动模式对专用材质尽量保留原法线。取消「转换为 Az」时使用原生兼容逻辑，已是 Az 的部位仍按 Az 流程处理。发丝增强可以在副本上开关。「还原发丝」依赖当前 Studio 会话中记录的原始值。角色灯光会改变场景主光并创建或复用补光，按需开启。
 
 双击单元格或按 F2 编辑。「添加参数」创建一行，填写区域、类型、属性名、值和备注。「移除行」只移除该参数。相同区域及类型的参数名应唯一。数值使用小数点，数组使用英文逗号。
 

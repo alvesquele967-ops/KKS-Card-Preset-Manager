@@ -1,11 +1,13 @@
-# KKS Card & Preset Manager 2.0.0
+# KKS Card & Preset Manager 2.0.1
 
-Windows x64 便携版。解压 win-x64.zip 后运行同名 EXE。安装桥接时把 StudioPlugin 中的 KKSCardManager 整个子目录复制到游戏 BepInEx/plugins 下。请先备份旧数据并阅读 README。
+**内置预设：柔光瓷肌**
 
-- 合并卡片导入、场景索引、Zipmod 检查、Mod 配置档及 Studio 预设编辑。
-- 新增实时 Shader 属性、贴图、UV、SkinEffects 等级读取和跨角色应用后核对。
-- 内置 5 套现用配置。个人预设独立保存，可从旧 JSON 迁入。
-- 支持角色卡绑定、依赖修复、原包匹配、衍生贴图本地生成、场景备份、灯光及发丝操作。
-- 修正旧组件的固定路径、法线重载和材质覆盖值回退问题。
+**预设作者：Ch1Ku（本人）**
 
-**发行包不含游戏资源或第三方游戏插件。** 所需原包、作者、文件路径和实测边界见 [安装指南](https://github.com/alvesquele967-ops/koikatsu-card-importer/blob/v2.0.0/README.md) 与 [验收记录](https://github.com/alvesquele967-ops/koikatsu-card-importer/blob/v2.0.0/docs/TESTS.md)。
+公开版本仅保留这一套代表性预设，包含身体和面部的 78 项参数。列表、详情和导出的 JSON 均显示作者，复制后保留原作者署名。个人预设仍在 Data 目录独立保存。
+
+![柔光瓷肌 · Ch1Ku](https://raw.githubusercontent.com/alvesquele967-ops/koikatsu-card-importer/v2.0.1/docs/ui-library.png)
+
+下载 win-x64.zip 并完整解压。更新前先备份 Data。Studio 桥接插件与 2.0.0 相同，无需重复安装。第三方贴图、角色卡、Zipmod 和游戏插件由使用者按授权分别取得。
+
+[安装与资源署名](https://github.com/alvesquele967-ops/koikatsu-card-importer/blob/v2.0.1/README.md) · [实测范围](https://github.com/alvesquele967-ops/koikatsu-card-importer/blob/v2.0.1/docs/TESTS.md)
