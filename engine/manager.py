@@ -246,6 +246,8 @@ def run(q):
     if op=='save':
         return dict(id=lib.store(q['item'],q.get('id'),q.get('revision')))
     if op=='delete':
+        if q['id'].startswith('builtin:'):
+            return lib.delete_builtin(q['id'])
         p=lib.user_path(q['id'])
         if lib.digest(p)!=q['revision']:
             raise ValueError('文件已更改，请刷新')

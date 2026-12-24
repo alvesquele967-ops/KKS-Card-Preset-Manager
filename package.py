@@ -15,7 +15,7 @@ EXE='KKS Card & Preset Manager.exe'
 DOCS=['README.md','RELEASE_NOTES.md','LICENSE','docs/TESTS.md',
       'docs/ui-import.png','docs/ui-library.png','docs/ui-resources.png']
 BAD=re.compile(rb'(?i)[a-z]:[\\/]+(?:users|box|codex|desktop|downloads)[\\/]|gh[pousr]_[a-zA-Z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY')
-VERSION='2.0.1'
+VERSION='2.0.2'
 
 
 def inspect(path):
@@ -33,8 +33,10 @@ def audit_sources():
                 raise ValueError('Unexpected tracked file '+name)
         inspect(p)
     presets=json.loads((BASE/'engine/builtin.json').read_text(encoding='utf-8'))['presets']
-    if len(presets)!=1 or next(iter(presets.values())).get('author')!='Ch1Ku':
-        raise ValueError('Expected a single signed built-in preset by Ch1Ku')
+    preset=next(iter(presets.values()),{})
+    if (len(presets)!=1 or preset.get('name')!='柔光瓷肌' or preset.get('author')!='Ch1Ku'
+            or len(preset.get('rows',[]))!=58):
+        raise ValueError('Expected the single 58-row Porcelain Glow preset by Ch1Ku')
     print('Source audit OK',len(files)-1)
 
 

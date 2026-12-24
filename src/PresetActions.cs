@@ -55,7 +55,7 @@ namespace KksCardManager
             foreach(string g in entries.Select(x=>((Map)x["item"]).Str("category")).Distinct()) group.Items.Add(g);
             group.SelectedIndex=0;loading=false;dirty=false;
             FilterList(id);
-            Message(result.Length>0?result:all.Str("message").Length>0?all.Str("message"):"已加载 "+entries.Count+" 套预设。内置预设可复制后编辑。");
+            Message(result.Length>0?result:all.Str("message").Length>0?all.Str("message"):"已加载 "+entries.Count+" 套预设。内置预设可复制后编辑或删除。");
         }
         void FilterList(string id)
         {
@@ -81,9 +81,9 @@ namespace KksCardManager
             bool az=model.Str("mode")=="Az";
             title.Text=model.Str("name");category.Text=model.Str("category");desc.Text=model.Str("description");
             title.ReadOnly=desc.ReadOnly=category.ReadOnly=grid.ReadOnly=Locked;
-            remove.Enabled=save.Enabled=!Locked;hair.Enabled=az && !Locked;
+            remove.Enabled=model!=null;save.Enabled=!Locked;hair.Enabled=az && !Locked;
             hair.Checked=model.Str("hair_gloss")=="True";force.Enabled=lights.Enabled=normal.Enabled=az;
-            kindLabel.Text=(Locked?"内置   /   只读":"自定义")+"     ·     "+(az?"Az 材质":"Studio 快照");
+            kindLabel.Text=(Locked?"内置   /   只读 · 可删除":"自定义")+"     ·     "+(az?"Az 材质":"Studio 快照");
             if(model.Str("author").Length>0)
                 kindLabel.Text+="     ·     预设作者："+model.Str("author");
             else if(model.Str("sourceAuthor").Length>0)
@@ -122,7 +122,7 @@ namespace KksCardManager
                     Enumerable.Range(1,5).Any(i=>Cell(r,i).IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0));
                 if(r.Visible)n++;
             }
-            info.Text=n+" / "+grid.Rows.Count+" 项    ·    "+(Locked?"复制后可编辑参数和绑定文件":"双击编辑，复选框控制是否写入");
+            info.Text=n+" / "+grid.Rows.Count+" 项    ·    "+(Locked?"内置预设可复制后编辑，也可删除":"双击编辑，复选框控制是否写入");
         }
         void Quick(){ShowFiles(false);filter.Text=filter.Text=="#常用"?"":"#常用";}
         bool Editable()
@@ -167,8 +167,11 @@ namespace KksCardManager
         }
         async void Delete()
         {
-            if(!Editable() || !Ask("将 “"+title.Text+"” 移入 History？"))return;
-            var r=await Run(new{op="delete",id=Id,revision=current.Str("revision")},"正在移除…");
+            if(model==null)return;
+            if(Locked) {
+                if(!Ask("删除内置预设 “"+title.Text+"”？\n\n删除后无法直接找回，也不能撤销。\n如需恢复，可从 GitHub 仓库源代码的 engine/builtin.json 取得该预设，再通过“导入”加入。\n\n确定删除？"))return;
+            } else if(!Ask("将 “"+title.Text+"” 移入 History？"))return;
+            var r=await Run(new{op="delete",id=Id,revision=current.Str("revision")},"正在删除…");
             if(r!=null)Reload("",r.Str("message"));
         }
         async void Import()

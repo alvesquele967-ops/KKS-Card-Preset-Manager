@@ -51,6 +51,8 @@ class UiSmoke
                 if(l.Items.Count!=1)throw new Exception("catalog");
                 if(l.Items[0].ToString()!="柔光瓷肌" || !Field<Label>(p,"kindLabel").Text.Contains("预设作者：Ch1Ku"))
                     throw new Exception("missing preset credit");
+                if(!Field<Button>(p,"remove").Enabled || Field<Button>(p,"save").Enabled)
+                    throw new Exception("builtin delete permission");
                 Field<TextBox>(p,"search").Text="Ch1Ku";
                 if(l.Items.Count!=1)throw new Exception("filter");
                 f.ClientSize=new Size(930,620);await Task.Delay(250);

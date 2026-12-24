@@ -122,6 +122,7 @@ namespace KksCardManager
             tips.SetToolTip(search,"按名称、说明、参数或备注搜索");
             list.DrawItem+=DrawEntry;list.SelectedIndexChanged+=SelectEntry;
             remove=Btn("删除",Delete,59);
+            tips.SetToolTip(remove,"删除预设。内置预设删除后无法直接找回，可从仓库源代码获取。");
             pane.Controls.Add(Bar(Btn("新建",NewItem,60),Btn("复制",Duplicate,60),remove));
             pane.Controls.Add(Bar(Btn("导入",Import,60),Btn("导出",Export,60),Btn("刷新",delegate {if(CanLeave())Reload(Id);},59)));
         }

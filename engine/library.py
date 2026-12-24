@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ['KKS_DATA']).resolve()
 GAME = Path(os.environ['KKS_GAME']).resolve()
 USER = DATA / 'Presets'
+DELETED_BUILTINS = DATA / 'DeletedBuiltins'
 ASSETS = DATA / 'Assets'
 BRIDGE = GAME / 'BepInEx/plugins/KKSCardManager'
 QUEUE = BRIDGE / 'Requests'
@@ -202,8 +203,27 @@ def numbers(v):
 
 def user_path(uid):
     if not re.fullmatch('[a-f0-9]{32}',uid):
-        raise ValueError('内置预设只读，请复制后编辑')
+        raise ValueError('内置预设不能修改，请复制后编辑')
     return USER/(uid+'.json')
+
+
+def deleted_builtin_keys():
+    if not DELETED_BUILTINS.is_dir():
+        return set()
+    return {p.stem for p in DELETED_BUILTINS.glob('*.deleted')}
+
+
+def delete_builtin(uid):
+    key=uid.partition(':')[2]
+    if not re.fullmatch('[A-Za-z0-9_-]+',key):
+        raise ValueError('内置预设名称无效')
+    presets=read(ROOT/'builtin.json')['presets']
+    if key not in presets:
+        raise ValueError('内置预设不存在或已更新')
+    marker=DELETED_BUILTINS/(key+'.deleted')
+    marker.parent.mkdir(parents=True,exist_ok=True)
+    marker.touch()
+    return dict(message='已删除内置预设 “'+str(presets[key].get('name',key))+'”。删除后无法直接找回；如需恢复，可从 GitHub 仓库源代码的 engine/builtin.json 获取该预设，再通过“导入”加入。')
 
 
 def store(item,uid='',revision=''):
@@ -220,7 +240,10 @@ def store(item,uid='',revision=''):
 def catalog():
     entries=[]
     issues=[]
+    deleted=deleted_builtin_keys()
     for k,v in read(ROOT/'builtin.json')['presets'].items():
+        if k in deleted:
+            continue
         entries.append(dict(id='builtin:'+k,item=validate(migrate(v)),revision=''))
     for p in sorted(USER.glob('*.json'),key=lambda p:p.stat().st_mtime,reverse=True):
         try:

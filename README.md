@@ -1,17 +1,18 @@
 # KKS Card & Preset Manager
 
-[下载 Windows x64 发布包](https://github.com/alvesquele967-ops/koikatsu-card-importer/releases/latest) · [实测记录](docs/TESTS.md) · [版本说明](RELEASE_NOTES.md) · [MIT](LICENSE)
+[下载 Windows x64 发布包](https://github.com/alvesquele967-ops/KKS-Card-Preset-Manager/releases/latest) · [实测记录](docs/TESTS.md) · [版本说明](RELEASE_NOTES.md) · [MIT](LICENSE)
 
 在 Windows 上管理《恋活 Sunshine》的角色卡、场景卡、Mod 和 Studio 材质预设。支持在 Studio 中调好角色后读取当前身体、面部材质，选择需要迁移的参数，保存为个人预设并套用到其他角色。卡片与 Mod 工具可以独立使用。
 
 ## 内置预设「柔光瓷肌」
-#（紧急！！！目前2.0.1版本的预设是我之前的废案，效果很猎奇，请勿使用）
+
+> **紧急！！！2.0.1 版本的旧内置预设是作者的废案，效果很猎奇，请勿使用。** 2.0.2 已更换为新的 58 项配置；仍在使用 2.0.1 的请升级。
 
 **预设作者：Ch1Ku（本人）**
 
-这是本版本唯一公开的内置预设。我为身体和面部单独调整了暖色红晕、分区高光和细皮纹，共 78 项参数。适配 Az/StandardSkin，可按需开启角色灯光与发丝增强。贴图、着色器与插件的作者见下方[资源清单](#二为内置预设准备资源)。
+这是本版本唯一公开的内置预设。它为身体和面部调整了暖色红晕、湿润微光泽与细皮纹（第二层法线强度：身体 0.16、脸部 0.08），并保留 Native 身体和脸部的高光与法线设置，共 58 项参数。适配 Az/StandardSkin。内置预设参数只读，可复制后编辑，也可直接删除；删除后无法在程序内直接找回，需从[仓库源代码](https://github.com/alvesquele967-ops/KKS-Card-Preset-Manager/blob/main/engine/builtin.json)取得后重新导入。贴图、着色器与插件的作者见下方[资源清单](#二为内置预设准备资源)。
 
-![柔光瓷肌预设库，预设作者 Ch1Ku，展示 78 项参数与数值预览](docs/ui-library.png)
+![柔光瓷肌预设库，预设作者 Ch1Ku，展示 58 项参数与数值预览](docs/ui-library.png)
 
 ## 一、首次安装
 
@@ -60,10 +61,10 @@ KKMCP 配置在 `BepInEx/config/KKMCP.cfg`。保持 Server 的 BindAddress 为 `
 |AX 原包内置 bin 的身体槽位|`body_normalmap_preset.png`、`body_normalmapdetail_preset.png`、`body_detailmask_preset.png`、`body_occlusionmap_preset.png`、`body_drawnmap_preset.png`|
 |AX 原包内置 bin 的面部槽位|`face_normalmap_preset.png`、`face_normalmapdetail_preset.png`、`face_normalmapdetail2_ax.png`、`face_detailmask_preset.png`、`face_occlusionmap_preset.png`|
 |SkinEffects 两张源图|`body_blush_03_skineffects.png`、`face_blush_03_skineffects.png`|
-|本地生成的胶片光泽与细纹|`body_microgloss_ax.png`、`face_microgloss_ax.png`、`body_microgloss_wet.png`、`face_microgloss_wet.png`、`skin_grain_ag.png`|
-|本地生成的柔光瓷肌贴图|子目录 `reflective_doll_wet_sheen_20261213/` 中的 `body_tint_neck.png`、`body_smoothness_neck.png`、`face_tint.png`、`face_smoothness_neck.png`|
+|本地生成的微光泽与细纹|`body_microgloss_ax.png`、`face_microgloss_ax.png`、`body_microgloss_wet.png`、`face_microgloss_wet.png`、`skin_grain_ag.png`|
+|兼容旧预设的本地贴图|子目录 `reflective_doll_wet_sheen_20261213/` 中的 `body_tint_neck.png`、`body_smoothness_neck.png`、`face_tint.png`、`face_smoothness_neck.png`（当前内置预设不依赖，保留用于旧预设兼容）|
 
-为兼容已有安装，沿用原素材子目录名。程序会读取已有文件。内置预设的 78 项参数、贴图映射和灯光设置保持不变。
+生成流程会保留原有素材子目录名和既有文件，程序优先读取已有文件，不覆盖用户资源。当前内置预设为 58 项参数，使用上表的微光泽、红晕、法线和遮罩等文件；旧版专用颈部贴图仅作兼容保留。
 
 ## 三、卡片与 Mod
 
@@ -88,7 +89,7 @@ KKMCP 配置在 `BepInEx/config/KKMCP.cfg`。保持 Server 的 BindAddress 为 `
 
 ### 从内置预设编辑
 
-内置配置只读，先「复制」再修改。原版 JSON 使用 author 字段标注 Ch1Ku，副本使用 sourceAuthor 字段保留原预设作者。新建和 Studio 读取的个人预设不会自动使用这份署名。「新建」创建 Az 基础配置。Az 模式可选自动兼容、完整 AX 或保留原图。自动模式对专用材质尽量保留原法线。取消「转换为 Az」时使用原生兼容逻辑，已是 Az 的部位仍按 Az 流程处理。发丝增强可以在副本上开关。「还原发丝」依赖当前 Studio 会话中记录的原始值。角色灯光会改变场景主光并创建或复用补光，按需开启。
+内置配置参数只读，先「复制」再修改；选中内置预设后仍可直接删除，删除确认会提示恢复来源。原版 JSON 使用 author 字段标注 Ch1Ku，副本使用 sourceAuthor 字段保留原预设作者。新建和 Studio 读取的个人预设不会自动使用这份署名。「新建」创建 Az 基础配置。Az 模式可选自动兼容、完整 AX 或保留原图。自动模式对专用材质尽量保留原法线。取消「转换为 Az」时使用原生兼容逻辑，已是 Az 的部位仍按 Az 流程处理。发丝增强可以在副本上开关。「还原发丝」依赖当前 Studio 会话中记录的原始值。角色灯光会改变场景主光并创建或复用补光，按需开启。
 
 双击单元格或按 F2 编辑。「添加参数」创建一行，填写区域、类型、属性名、值和备注。「移除行」只移除该参数。相同区域及类型的参数名应唯一。数值使用小数点，数组使用英文逗号。
 
@@ -100,13 +101,19 @@ KKMCP 配置在 `BepInEx/config/KKMCP.cfg`。保持 Server 的 BindAddress 为 `
 |`SkinEffects`|`level`|使用读取得到的效果名和插件支持的整数等级，程序接受 0 到 3。|
 |任意区域|`memo`|只保存说明。未知类型可以取消勾选后存档，不能自动成为插件指令。|
 
+### 删除与恢复内置预设
+
+- 选中内置预设后「删除」可用；参数、名称和「保存预设」仍为只读。确认框会明确提示：删除后无法直接找回，也不能撤销。
+- 内置预设的删除不会在 `Data/History` 保留副本。个人预设的删除仍移入 `Data/History`，可重新导入恢复。
+- 如需恢复，打开[仓库中的 engine/builtin.json](https://github.com/alvesquele967-ops/KKS-Card-Preset-Manager/blob/main/engine/builtin.json)，下载该文件后在「预设库」点「导入」。导入后会作为可编辑的自定义预设出现，作者仍显示 Ch1Ku，不会恢复内置只读状态。
+
 ### 绑定、移动和版本管理
 
 - 在个人预设中点「绑定角色卡」「ZIPMOD」「其他依赖」选择文件。在「资源与绑定」选中角色卡行，点「载入角色卡」并选择性别。加载前自动备份。应用预设时只写入明确勾选的 Studio 对象，不会改写卡片文件。
 - 选择一个已安装的 ZIPMOD，程序读取根目录 manifest.xml 的 GUID、版本并核对启用位置。未启用、缺失、清单异常、版本改变和卡片内容改变会提示。移动后在资源页选中该条，点击「修复路径」，选新文件并保存。公共基础依赖按指定位置安装。
 - 「导出」只写一份 JSON。备注、名称和依赖文件名也会随之导出，分享前请自行检查。跨机时把 JSON 和自己有权复制的 `Data/Assets` 保持相同层级，重新选择目标机器游戏目录，安装缺失依赖，再导入 JSON。外部文件绝对路径只存本机 `Data/paths.json`，迁移到其他电脑时重新绑定。
 - 旧版单预设或版本 1 的整库 JSON 可直接「导入」，生成新的 schema 2 用户条目。旧路径中 assets 之后的层级会被保留；没有对应资源的路径需修复。重复导入会另建副本。旧导入器设置可通过顶栏「迁入旧设置」选择旧 settings.ini。
-- 程序目录的 `Data/Presets` 保存个人预设，`Data/History` 保存编辑前版本及已删除配置，可重新导入恢复。升级时先备份 Data，再完整解压新版到新目录并迁入 Data。不要把新旧引擎混用，不要将用户数据放入 PresetEngine。公开发行包不含 Data。
+- 程序目录的 `Data/Presets` 保存个人预设，`Data/History` 保存编辑前版本及已删除的个人预设，可重新导入恢复。内置预设的删除不写入 History，无法在程序内直接恢复；恢复方式见「删除与恢复内置预设」。升级时先备份 Data，再完整解压新版到新目录并迁入 Data。不要把新旧引擎混用，不要将用户数据放入 PresetEngine。公开发行包不含 Data。
 
 ## 五、排障与边界
 
