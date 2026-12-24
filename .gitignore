@@ -30,8 +30,8 @@ settings.ini
 !.env.example
 
 # Importer temporary/staging directories
-.YuyeCardImporter-Staging-*/
-**/.YuyeCardImporter-Staging-*/
+.KksCardManager-Staging-*/
+**/.KksCardManager-Staging-*/
 
 # Never commit game installations or downloaded card packs
 UserData/
@@ -52,3 +52,31 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 $RECYCLE.BIN/
+
+# Only deliberately reviewed interface screenshots may enter the repository.
+*.png
+!docs/ui-library.png
+!docs/ui-import.png
+!docs/ui-resources.png
+*.jpg
+*.jpeg
+*.webp
+*.bmp
+*.dds
+*.tga
+*.assetbundle
+*.unity3d
+*.zipmod.*
+*.mod
+*.cfg
+*.ini
+*.pyc
+__pycache__/
+build/
+*.spec
+Data/
+assets/
+Requests/
+*.json
+!engine/builtin.json
+!engine/profiles.json

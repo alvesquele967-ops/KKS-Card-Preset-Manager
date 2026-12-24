@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "profiles": {
+    "soft_matte": {
+      "label": "柔光磨砂：仅调 Az 参数，保留角色原贴图",
+      "source": "Az 官方属性文档 + AX_MMD demo 参数的本地微调",
+      "maps": false,
+      "body": {
+        "Glossiness": 0.30,
+        "Metallic": 0.0,
+        "IndirectSpecularIntensity": 0.35,
+        "NormalMapScale": 0.20,
+        "DrawnShadowStrength": 0.10,
+        "ShadowIntensity": 0.20,
+        "OcclusionStrength": 0.12,
+        "LiquidAll": 0.0
+      },
+      "face": {
+        "Glossiness": 0.30,
+        "Metallic": 0.0,
+        "IndirectSpecularIntensity": 0.35,
+        "NormalMapScale": 0.20,
+        "DrawnShadowStrength": 0.10,
+        "ShadowIntensity": 0.20,
+        "OcclusionStrength": 0.12,
+        "LiquidAll": 0.0
+      }
+    },
+    "ax_detail": {
+      "label": "AX 微纹：标准 KKS UV，用 AX 公开法线/细节图",
+      "source": "AX_MMD Az demo maps; reduced main normal and ambient specular locally",
+      "maps": true,
+      "body": {
+        "Glossiness": 0.30,
+        "Metallic": 0.0,
+        "IndirectSpecularIntensity": 0.35,
+        "NormalMapScale": 0.20,
+        "DetailNormalMapScale": 0.26,
+        "DrawnShadowStrength": 0.10,
+        "ShadowIntensity": 0.20,
+        "OcclusionStrength": 0.12,
+        "LiquidAll": 0.0
+      },
+      "face": {
+        "Glossiness": 0.30,
+        "Metallic": 0.0,
+        "IndirectSpecularIntensity": 0.35,
+        "NormalMapScale": 0.20,
+        "DetailNormalMapScale": 0.32,
+        "DetailNormalMapScale2": 0.15,
+        "DetailSet2": 1.0,
+        "DrawnShadowStrength": 0.10,
+        "ShadowIntensity": 0.20,
+        "OcclusionStrength": 0.12,
+        "LiquidAll": 0.0
+      }
+    }
+  }
+}
