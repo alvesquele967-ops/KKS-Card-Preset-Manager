@@ -1,7 +1,7 @@
 using System;
 using System.Windows.Forms;
 
-namespace YuyeCardImporter
+namespace KksCardManager
 {
     internal static class Program
     {
@@ -13,7 +13,7 @@ namespace YuyeCardImporter
             Application.ThreadException += delegate(object sender, System.Threading.ThreadExceptionEventArgs e)
             {
                 MessageBox.Show("发生未处理错误：\n" + e.Exception.Message,
-                    "幽夜角色卡导入器", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    "KKS Card & Preset Manager", MessageBoxButtons.OK, MessageBoxIcon.Error);
             };
             Application.Run(new MainForm());
         }

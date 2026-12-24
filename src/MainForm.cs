@@ -4,7 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
 
-namespace YuyeCardImporter
+namespace KksCardManager
 {
     internal sealed partial class MainForm : Form
     {
@@ -43,18 +43,26 @@ namespace YuyeCardImporter
 
         public MainForm()
         {
-            Text = "幽夜角色卡与 Mod 管理器";
+            Text = "KKS Card & Preset Manager";
             StartPosition = FormStartPosition.CenterScreen;
-            Size = new Size(1180, 840);
-            MinimumSize = new Size(920, 650);
+            Size = new Size(1290, 825);
+            MinimumSize = new Size(760, 530);
             BackColor = UiTheme.Background;
             ForeColor = UiTheme.Text;
             Font = UiTheme.NormalFont;
+            AutoScaleDimensions = new SizeF(96,96);
             AutoScaleMode = AutoScaleMode.Dpi;
 
+            SuspendLayout();
             InitializeLayout();
             InitializeWorkers();
-            settings = AppSettings.Load();
+            LoadSettings(AppSettings.Load());
+            ResumeLayout(true);
+        }
+
+        private void LoadSettings(AppSettings loaded)
+        {
+            settings = loaded;
             sourceBox.Text = settings.SourceRoot;
             gameBox.Text = settings.GameRoot;
             categoryBox.Text = settings.Category;
@@ -79,6 +87,7 @@ namespace YuyeCardImporter
                 return;
             }
 
+            if (!presets.CanLeave()) { e.Cancel = true; return; }
             SaveCurrentSettings();
             base.OnFormClosing(e);
         }

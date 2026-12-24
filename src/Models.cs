@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace YuyeCardImporter
+namespace KksCardManager
 {
     public enum ImportFileKind
     {

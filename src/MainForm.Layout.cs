@@ -1,21 +1,37 @@
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace YuyeCardImporter
+namespace KksCardManager
 {
     internal sealed partial class MainForm
     {
+        private PresetPanel presets;
         private void InitializeLayout()
         {
-            Panel header = new Panel { Dock = DockStyle.Top, Height = 72, BackColor = UiTheme.Surface };
-            Label mark = new Label { Text = "✦", ForeColor = UiTheme.Accent2,
-                Font = new Font("Segoe UI Symbol", 28F), Location = new Point(20, 10), Size = new Size(48, 48) };
-            Label title = new Label { Text = "幽夜角色卡与 Mod 管理器", ForeColor = UiTheme.Text,
-                Font = new Font("Microsoft YaHei UI", 18F, FontStyle.Bold), Location = new Point(72, 11), AutoSize = true };
-            Label sub = new Label { Text = "角色卡 / 场景卡导入与依赖查询；Zipmod 索引、配置档和单包开关",
-                ForeColor = UiTheme.Muted, Location = new Point(75, 44), AutoSize = true };
-            header.Controls.Add(mark); header.Controls.Add(title); header.Controls.Add(sub);
-
+            var header = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = Color.FromArgb(21,39,64) };
+            var title = UiTheme.MakeLabel("KKS Card && Preset Manager", Color.White);
+            title.Dock=DockStyle.Left; title.Width=318; title.Padding=new Padding(20,0,0,0);
+            title.Font=new Font("Segoe UI",15F,FontStyle.Bold);
+            var cards=Nav("卡片与 Mod", 0);
+            var skins=Nav("预设库", 1);
+            var settingsLink=Nav("迁入旧设置", 2);
+            var folder=Nav("数据目录", 3);
+            folder.Dock=settingsLink.Dock=DockStyle.Right;
+            header.Controls.AddRange(new Control[]{skins,cards,title,settingsLink,folder});
+            var host=new Panel {Dock=DockStyle.Fill,AutoScroll=true};
+            presets=new PresetPanel(()=>gameBox.Text.Trim()) {Dock=DockStyle.Fill,Visible=false};
+            Controls.Add(host); Controls.Add(header);
+            host.Controls.Add(presets);
+            cards.Click+=delegate { presets.Visible=false; cards.BackColor=UiTheme.Accent; skins.BackColor=header.BackColor; };
+            skins.Click+=delegate { presets.Visible=true; presets.BringToFront(); skins.BackColor=UiTheme.Accent; cards.BackColor=header.BackColor; presets.OpenLibrary(); };
+            folder.Click+=delegate { Workspace.Open(); };
+            settingsLink.Click+=delegate {
+                using(var dlg=new OpenFileDialog {Filter="旧版设置|settings.ini"}) {
+                    if(dlg.ShowDialog()==DialogResult.OK) LoadSettings(AppSettings.Load(dlg.FileName));
+                }
+            };
+            cards.BackColor=UiTheme.Accent;
+            Shown+=delegate { if(!string.IsNullOrWhiteSpace(gameBox.Text)) skins.PerformClick(); };
             TableLayoutPanel page = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20, 14, 20, 14),
                 ColumnCount = 1, RowCount = 4, BackColor = UiTheme.Background };
             page.RowStyles.Add(new RowStyle(SizeType.Absolute, 276));
@@ -27,7 +43,31 @@ namespace YuyeCardImporter
             page.Controls.Add(BuildSummaryPanel(), 0, 1);
             page.Controls.Add(BuildCenterPanel(), 0, 2);
             page.Controls.Add(BuildFooter(), 0, 3);
-            Controls.Add(page); Controls.Add(header);
+            page.MinimumSize=new Size(980,680);
+            host.Controls.Add(page);
+            System.Action adjust=delegate {
+                var min=presets.Visible ? presets.MinimumSize : page.MinimumSize;
+                if(host.AutoScrollMinSize!=min) host.AutoScrollMinSize=min;
+            };
+            presets.VisibleChanged+=delegate {adjust();};
+            Shown+=delegate {
+                var screen=Screen.FromControl(this).WorkingArea;
+                if(Width>screen.Width || Height>screen.Height)WindowState=FormWindowState.Maximized;
+                adjust();
+            };
+            SizeChanged+=delegate {adjust();};
+        }
+
+        private Button Nav(string text,int pos)
+        {
+            var b=UiTheme.MakeButton(text,false);
+            b.Name="Nav"+pos;
+            b.ForeColor=Color.White;
+            b.BackColor=Color.FromArgb(21,39,64);
+            b.FlatAppearance.BorderSize=0;
+            b.Width=pos==0?126:100;
+            b.Dock=DockStyle.Left;
+            return b;
         }
 
         private Control BuildInputPanel()
@@ -101,7 +141,7 @@ namespace YuyeCardImporter
 
         private Panel SummaryCard(string caption, out Label value)
         {
-            Panel panel = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Surface, Margin = new Padding(0, 0, 10, 0) };
+            Panel panel = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Surface, Margin = new Padding(0, 0, 1, 0) };
             value = new Label { Text = "0", ForeColor = UiTheme.Accent2,
                 Font = new Font("Microsoft YaHei UI", 15F, FontStyle.Bold), Location = new Point(12, 8), AutoSize = true };
             Label label = new Label { Text = caption, ForeColor = UiTheme.Muted, Location = new Point(14, 42), AutoSize = true };
@@ -111,7 +151,7 @@ namespace YuyeCardImporter
         private Control BuildCenterPanel()
         {
             SplitContainer split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal,
-                BackColor = UiTheme.Background, SplitterWidth = 8, SplitterDistance = 250 };
+                BackColor = UiTheme.Background, SplitterWidth = 8, Size=new Size(950,300), SplitterDistance = 170 };
 
             Panel top = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Surface };
             Panel listHeader = new Panel { Dock = DockStyle.Top, Height = 42 };

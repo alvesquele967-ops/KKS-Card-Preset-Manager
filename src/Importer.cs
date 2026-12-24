@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace YuyeCardImporter
+namespace KksCardManager
 {
     public static class Importer
     {
@@ -15,7 +15,7 @@ namespace YuyeCardImporter
             EnsureCategoryStillAvailable(plan);
 
             string stagingRoot = Path.Combine(plan.GameRoot,
-                ".YuyeCardImporter-Staging-" + Guid.NewGuid().ToString("N"));
+                ".KksCardManager-Staging-" + Guid.NewGuid().ToString("N"));
             ImportResult result = new ImportResult();
             result.EffectiveCategory = plan.EffectiveCategory;
 
@@ -132,7 +132,7 @@ namespace YuyeCardImporter
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             using (StreamWriter writer = new StreamWriter(path, false, new UTF8Encoding(true)))
             {
-                writer.WriteLine("幽夜角色卡与 Mod 管理器 - 导入记录");
+                writer.WriteLine("KKS Card & Preset Manager - 导入记录");
                 writer.WriteLine("时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 writer.WriteLine("来源：" + plan.SourceRoot);
                 writer.WriteLine("游戏：" + plan.GameRoot);
@@ -221,7 +221,7 @@ namespace YuyeCardImporter
                 string fullRoot = Path.GetFullPath(gameRoot).TrimEnd(Path.DirectorySeparatorChar) +
                                   Path.DirectorySeparatorChar;
                 if (fullStage.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase) &&
-                    Path.GetFileName(fullStage).StartsWith(".YuyeCardImporter-Staging-",
+                    Path.GetFileName(fullStage).StartsWith(".KksCardManager-Staging-",
                         StringComparison.OrdinalIgnoreCase) && Directory.Exists(fullStage))
                     Directory.Delete(fullStage, true);
             }

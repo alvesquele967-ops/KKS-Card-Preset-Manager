@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace YuyeCardImporter
+namespace KksCardManager
 {
     internal sealed class AppSettings
     {
@@ -27,15 +27,15 @@ namespace YuyeCardImporter
             PreserveSceneFolders = false;
         }
 
-        public static AppSettings Load()
+        public static AppSettings Load(string file = null)
         {
             AppSettings settings = new AppSettings();
             try
             {
-                if (!File.Exists(SettingsPath)) return settings;
+                if (!File.Exists(file ?? SettingsPath)) return settings;
                 Dictionary<string, string> values = new Dictionary<string, string>(
                     StringComparer.OrdinalIgnoreCase);
-                foreach (string line in File.ReadAllLines(SettingsPath, Encoding.UTF8))
+                foreach (string line in File.ReadAllLines(file ?? SettingsPath, Encoding.UTF8))
                 {
                     int split = line.IndexOf('=');
                     if (split <= 0) continue;
@@ -86,8 +86,7 @@ namespace YuyeCardImporter
         {
             get
             {
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "YuyeCardImporter", "settings.ini");
+                return Path.Combine(Workspace.Data, "settings.ini");
             }
         }
 

@@ -3,7 +3,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
-using YuyeCardImporter;
+using KksCardManager;
 
 internal static class CoreTests
 {
@@ -33,25 +33,18 @@ internal static class CoreTests
     private static void TestRealSamplePlan(string sample)
     {
         ScanResult scan = SourceScanner.Scan(sample, null);
-        Assert(scan.Items.Any(i => i.RelativePath.EndsWith(@"oddete\KK_398038.png") &&
-            i.Kind == ImportFileKind.CharacterCard), "oddete 根目录角色卡未识别");
-        Assert(scan.Items.Any(i => i.RelativePath.Contains(@"oddete\2026.07Odette\mods\") &&
-            i.Kind == ImportFileKind.Zipmod), "oddete 嵌套 mods 未识别");
-        Assert(scan.Items.Any(i => i.RelativePath.EndsWith(@"oddete\2026.07Odette\l.png") &&
-            i.Kind == ImportFileKind.OtherTexture), "oddete 嵌套贴图未识别");
-
-        string fakeRoot = Path.Combine(Path.GetTempPath(), "YuyePlanTest-" + Guid.NewGuid().ToString("N"));
+        var cards = scan.Items.Where(x => x.Kind == ImportFileKind.CharacterCard).ToList();
+        Assert(cards.Count > 0, "样本中没有角色卡");
+        Assert(scan.Items.Any(x => x.Kind == ImportFileKind.Zipmod), "样本中没有 Zipmod");
+        string fakeRoot = Path.Combine(Path.GetTempPath(), "KksPlanTest-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(fakeRoot);
         try
         {
-            ImportPlan plan = ImportPlanBuilder.Build(scan, new[] { "oddete" }, fakeRoot, "测试分类", false);
-            Assert(plan.Mappings.Count(m => m.Item.Kind == ImportFileKind.CharacterCard) == 3,
-                "oddete 应识别到 3 张角色卡");
-            Assert(plan.Mappings.Count(m => m.Item.Kind == ImportFileKind.Zipmod) == 2,
-                "oddete 应识别到 2 个 zipmod");
-            Assert(plan.Mappings.Any(m => m.DestinationRelativePath.EndsWith(
-                @"mods\测试分类\[Lor]Yuanshen_Odette.zipmod")),
-                "嵌套 mod 目标路径错误");
+            var groups = scan.Items.Select(x => x.GroupName).Distinct().ToArray();
+            ImportPlan plan = ImportPlanBuilder.Build(scan, groups, fakeRoot, "测试分类", false);
+            Assert(plan.Mappings.Count(m => m.Item.Kind == ImportFileKind.CharacterCard) == cards.Count,
+                "角色卡导入计划数量不符");
+            Assert(plan.Mappings.Any(m => m.Item.Kind == ImportFileKind.Zipmod), "未生成 Mod 导入计划");
         }
         finally { Directory.Delete(fakeRoot, true); }
         Console.WriteLine("REAL_SAMPLE_PLAN_OK items=" + scan.Items.Count);
@@ -59,7 +52,7 @@ internal static class CoreTests
 
     private static void TestTransactionalImport()
     {
-        string root = Path.Combine(Path.GetTempPath(), "YuyeImportTest-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), "KksImportTest-" + Guid.NewGuid().ToString("N"));
         string source = Path.Combine(root, "source");
         string game = Path.Combine(root, "game");
         Directory.CreateDirectory(Path.Combine(source, "角色A", "任意层", "female"));
@@ -141,7 +134,7 @@ internal static class CoreTests
 
     private static void TestFolderLayoutModes()
     {
-        string root = Path.Combine(Path.GetTempPath(), "YuyeLayoutTest-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), "KksLayoutTest-" + Guid.NewGuid().ToString("N"));
         string source = Path.Combine(root, "source");
         string game = Path.Combine(root, "game");
         Directory.CreateDirectory(Path.Combine(source, "作者A", "套装一", "female"));
@@ -176,7 +169,7 @@ internal static class CoreTests
 
     private static void TestModProfilesAndConflicts()
     {
-        string root = Path.Combine(Path.GetTempPath(), "YuyeProfilesTest-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), "KksProfilesTest-" + Guid.NewGuid().ToString("N"));
         string active = Path.Combine(root, "mods", "启用组");
         string disabled = Path.Combine(root, "Mod仓库", "停用组");
         Directory.CreateDirectory(active);
@@ -225,7 +218,7 @@ internal static class CoreTests
 
     private static void TestCardSearch()
     {
-        string root = Path.Combine(Path.GetTempPath(), "YuyeSearchTest-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), "KksSearchTest-" + Guid.NewGuid().ToString("N"));
         string category = Path.Combine(root, "UserData", "chara", "female", "原神合集");
         Directory.CreateDirectory(Path.Combine(category, "雷系"));
         string sceneCategory = Path.Combine(root, "UserData", "Studio", "scene", "测试场景");

@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
 
-namespace YuyeCardImporter
+namespace KksCardManager
 {
     internal sealed class DependencyForm : Form
     {

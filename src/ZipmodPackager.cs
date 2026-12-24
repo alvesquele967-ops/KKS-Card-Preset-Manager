@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 
-namespace YuyeCardImporter
+namespace KksCardManager
 {
     public static class ZipmodPackager
     {

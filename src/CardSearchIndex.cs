@@ -5,7 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace YuyeCardImporter
+namespace KksCardManager
 {
     public sealed class CardSearchItem
     {
@@ -177,8 +177,7 @@ namespace YuyeCardImporter
             using (SHA1 sha = SHA1.Create())
                 hash = sha.ComputeHash(Encoding.UTF8.GetBytes(Path.GetFullPath(gameRoot).ToLowerInvariant()));
             string id = BitConverter.ToString(hash).Replace("-", string.Empty).Substring(0, 16);
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "YuyeCardImporter", "cache", "cards-scenes-" + id + ".tsv");
+            return Path.Combine(Workspace.Data, "cache", "cards-scenes-" + id + ".tsv");
         }
 
         private static string Encode(string value)

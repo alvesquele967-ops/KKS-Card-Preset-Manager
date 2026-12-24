@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace YuyeCardImporter
+namespace KksCardManager
 {
     internal sealed partial class MainForm
     {
@@ -142,6 +142,9 @@ namespace YuyeCardImporter
                     "⚠ 已识别游戏目录；未检测到 BrowserFolders";
                 gameStateLabel.ForeColor = currentGameInfo.HasBrowserFolders ? UiTheme.Accent2 : UiTheme.Warning;
             }
+            else if(string.IsNullOrWhiteSpace(gameBox.Text))
+            { gameStateLabel.Text = "请先选择包含 CharaStudio.exe 的游戏目录。";
+              gameStateLabel.ForeColor = UiTheme.Muted; }
             else
             { gameStateLabel.Text = "未识别：请选择含游戏 EXE 或 UserData+BepInEx 的根目录";
                 gameStateLabel.ForeColor = UiTheme.Error; }

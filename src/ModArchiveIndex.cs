@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace YuyeCardImporter
+namespace KksCardManager
 {
     public sealed class ModArchiveItem
     {
